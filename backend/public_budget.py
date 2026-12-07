@@ -8,8 +8,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 
-# Microdollars per token, using the short-context standard list rates rather
-# than relying on temporary promotional discounts or cached input.
+# Conservative microdollar reservations per token for standard short context.
 INPUT_RATE = 12
 OUTPUT_RATE = 60
 OUTPUT_MAX = 850
