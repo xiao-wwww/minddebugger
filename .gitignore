@@ -10,3 +10,4 @@ __pycache__/
 *.py[cod]
 *.sqlite*
 /MINDDEBUGGER_MASTER_SPEC.md
+/api key.txt
