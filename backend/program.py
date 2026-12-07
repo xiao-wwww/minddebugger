@@ -18,6 +18,10 @@ PROGRAMS = {
     "slice_chain": "nested a;slice b a;alias c b;inner c;append c;print a;print b",
     "slice_replace": "nested a;slice b a;replace b;print a",
     "transfer_basic": "flat a;alias b a;fresh b;print b;print a",
+    "transfer_deep": "nested a;alias b a;inner a;print b;print a",
+    "transfer_shallow": "flat a;alias b a;append a;print b;print a",
+    "transfer_slice": "flat a;slice b a;append a;print b;print a",
+    "transfer_nested_slice": "nested a;slice b a;inner a;print b;print a",
     "transfer_order": "nested a;alias b a;inner a;fresh a;print b;print a",
     "transfer_mixed": "nested a;alias b a;slice c b;inner c;fresh b;append a;print a;print b;print c",
 }

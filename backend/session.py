@@ -1,0 +1,142 @@
+"""Deterministic, JSON-serializable session transitions and phase-specific views."""
+import random
+import secrets
+from datetime import datetime, timezone
+
+from .engine import OTHER, SKIP, admit, alphabet, assess, condition, entropy, select, uniform
+from .program import DIAGNOSTIC, MODELS, RULES
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def create(mode, seed=1):
+    s = dict(id=secrets.token_hex(8), created=now(), mode=mode, provider="Curated library",
+             revision=0, phase="DIAGNOSING", result=None, model=None, prior=uniform(),
+             errors=dict.fromkeys(MODELS, 0), fits=dict.fromkeys(MODELS, 1.), events=[],
+             repairs=[], tests=[], attempts=0, seed=seed, pool={f:seed for f in DIAGNOSTIC},
+             current=None, gain=0, reason="", llm=[], restatement="")
+    advance(s)
+    return s
+
+
+def getq(ref):
+    return admit(ref["family"], ref["seed"])
+
+
+def advance(s):
+    seen = [e["spec"]["family"] for e in s["events"]]
+    pool = [admit(f, seed) for f, seed in s["pool"].items()]
+    selection = select(s["prior"], pool, seen)
+    n = sum(e["answer"] != SKIP for e in s["events"])
+    result, model, fits = assess(s["prior"], s["errors"], n, len(seen), not selection)
+    s.update(result=result, model=model, fits=fits)
+    if result == "DIAGNOSING":
+        q, ig = selection
+        s.update(current=q["spec"], gain=ig)
+    else:
+        s.update(phase="REPAIRING" if model and model != "H00" else "COMPLETED", current=None)
+        s["reason"] = {"CONFIRMED":"Posterior, margin, evidence and fit gates passed.",
+                       "CORRECT":"Evidence supports Python semantics in the tested scope.",
+                       "UNKNOWN":"All registered rules fit the observed answers poorly.",
+                       "AMBIGUOUS":"Available evidence leaves competing rules.",
+                       "INSUFFICIENT_EVIDENCE":"The question budget ended without enough evidence."}[result]
+        if result == "CONFIRMED":
+            candidates = [e for e in s["events"] if
+                          e["answer"] == getq(e["spec"])["predictions"][model] != getq(e["spec"])["actual"]["stdout"]]
+            if candidates:
+                s["witness"] = min(candidates, key=lambda e:len(getq(e["spec"])["source"]))["spec"]
+            else:
+                s["witness"] = min((q for q in pool if q["predictions"][model] != q["actual"]["stdout"]),
+                                   key=lambda q:len(q["source"]))["spec"]
+
+
+def choices(q, s):
+    values = alphabet(q, s["prior"])[:-1]
+    random.Random(s["id"] + q["id"]).shuffle(values)
+    return values + [OTHER, SKIP]
+
+
+def answer(s, question_id, value, simulate=False):
+    if s["phase"] not in ("DIAGNOSING","VERIFYING"):
+        raise ValueError("There is no open question.")
+    q = getq(s["current"])
+    if q["id"] != question_id:
+        raise ValueError("This question has expired.")
+    if simulate:
+        if s["mode"] != "demo" or s["phase"] != "DIAGNOSING":
+            raise ValueError("Simulation is available only during demo diagnosis.")
+        value = q["predictions"]["AL01"]
+    if value not in choices(q,s):
+        raise ValueError("Select an available answer.")
+    if s["phase"] == "VERIFYING":
+        level = len([t for t in s["tests"] if t["attempt"] == s["attempts"]])+1
+        correct = q["actual"]["stdout"]
+        s["tests"].append(dict(level=level, attempt=s["attempts"], spec=q["spec"], id=q["id"],
+                               answer=value, expected=correct, passed=value==correct))
+        if level == 3:
+            s.update(phase="COMPLETED",current=None)
+        else:
+            transfer(s,level+1)
+        return
+    before = s["prior"].copy()
+    if value != SKIP:
+        _, s["prior"] = condition(before,q["predictions"],value,len(alphabet(q,before)))
+        s["errors"] = {m:e+(q["predictions"][m]!=value) for m,e in s["errors"].items()}
+    s["events"].append(dict(id=q["id"],spec=q["spec"],answer=value, simulated=simulate, at=now(),
+                            before=before, after=s["prior"].copy(),gain=s["gain"]))
+    advance(s)
+
+
+def transfer(s, level):
+    # Different seeds across attempts, and held-out structural families.
+    families = {"AS01":"transfer_deep","AS02":"transfer_shallow","AL01":"transfer_basic",
+                "AL02":"transfer_slice","AL03":"transfer_nested_slice"}
+    family = (families[s["model"]],"transfer_order","transfer_mixed")[level-1]
+    seed = 10 + s["attempts"]*4 + level
+    s["current"] = admit(family, seed)["spec"]
+
+
+def repair(s,text):
+    if s["phase"] not in ("REPAIRING","COMPLETED") or s["result"]!="CONFIRMED" or s["attempts"]>=2:
+        raise ValueError("Repair is unavailable in this phase.")
+    s.update(phase="VERIFYING",attempts=s["attempts"]+1,restatement=text)
+    s["repairs"].append(dict(at=now(),text=text))
+    transfer(s,1)
+
+
+def stop(s):
+    if s["phase"] == "COMPLETED":
+        return
+    if s["phase"]=="DIAGNOSING":
+        s.update(result="INSUFFICIENT_EVIDENCE",reason="The learner ended this attempt.")
+    s.update(phase="COMPLETED",current=None)
+
+
+def view(s):
+    out = {k:s[k] for k in ("id","mode","phase","revision","created","provider","attempts")}
+    out.update(candidate_count=len(s["prior"]),count=len(s["events"]),uncertainty=entropy(s["prior"]),
+               history=[dict(id=e["id"],answer=e["answer"],simulated=e["simulated"]) for e in s["events"]],
+               budget=8, tests=s["tests"], ai=s["llm"])
+    if s["current"]:
+        q = getq(s["current"])
+        out["question"] = dict(id=q["id"],source=q["source"],choices=choices(q,s))
+        if s["phase"] == "DIAGNOSING":
+            out["gain"] = s["gain"]
+    if s["phase"] != "DIAGNOSING":
+        out.update(result=s["result"],model=s["model"],reason=s["reason"],posterior=s["prior"],
+                   fit=s["fits"], events=s["events"], restatement=s["restatement"],registry="1",dsl="1",
+                   evidence=[dict(id=e["id"],predictions=getq(e["spec"])["predictions"]) for e in s["events"]])
+        finals = [v["passed"] for v in s["tests"] if v["attempt"]==s["attempts"]]
+        out["verification"] = ("Verified in Session" if finals==[True]*3 else
+                               "Transfer incomplete" if len(finals)<3 else "Transfer needs practice")
+        if s.get("witness"):
+            w=getq(s["witness"])
+            observed=next((e["answer"] for e in s["events"] if e["id"]==w["id"]),None)
+            out["witness"]=dict(source=w["source"],actual=w["actual"],prediction=w["predictions"][s["model"]],
+                                id=w["id"],observed=observed)
+            out["rule"],out["patch"]=RULES[s["model"]]
+            if s.get("explanation"):
+                out["explanation"]=s["explanation"]
+    return out
