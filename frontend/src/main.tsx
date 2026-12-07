@@ -62,6 +62,7 @@ async function request(path: string, method: string, body?: unknown) {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(100000),
   });
   if (!r.ok) {
     const err = await r.json();
@@ -107,7 +108,19 @@ function App() {
     [err, error] = useState(""),
     [busy, loading] = useState(false),
     [step, stepTo] = useState(0),
-    [rule, write] = useState("");
+    [rule, write] = useState(""),
+    [playing, play] = useState(false);
+  React.useEffect(() => {
+    if (!publicDemo && !sessionStorage.getItem("session"))
+      request("health","GET").then(h=>{if(h.live_configured && h.public_live)setMode("free")}).catch(()=>{});
+  }, []);
+  React.useEffect(() => {
+    if(!playing) return;
+    const end=(s?.witness?.actual.trace.length ?? 0)-1;
+    if(step>=end || (s?.phase!=="REPAIRING" && s?.phase!=="COMPLETED")){play(false);return;}
+    const timer=window.setTimeout(()=>stepTo(step+1),1100);
+    return ()=>window.clearTimeout(timer);
+  },[playing,step,s]);
   React.useEffect(() => {
     if (sessionStorage.getItem("session"))
       request("session", "GET")
@@ -121,7 +134,7 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      error((e as Error).message);
+      error((e as Error).name==="TimeoutError"?"The server took too long. Refresh your session before retrying.":(e as Error).message);
     } finally {
       loading(false);
     }
@@ -171,12 +184,11 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <b aria-hidden="true">⌘</b> MindDebugger
+          <b aria-hidden="true">μD</b> MindDebugger
         </div>
         <span className="sep">/</span> <span>Python workspace</span>
         <i>
-          {s?.provider ||
-            (publicDemo ? "Public demo · AI offline" : "Session workspace")}
+          {s ? (s.mode==="free" ? "Live AI Mode" : "Offline Demo Mode") : (mode==="free" ? "Live AI Mode" : "Offline Demo Mode")}
         </i>
       </header>
       <nav aria-label="Session progress">
@@ -204,6 +216,7 @@ function App() {
           >
             Dismiss & refresh
           </button>
+          {!publicDemo && <a href="https://xiao-wwww.github.io/minddebugger/">Open Offline Demo Mode ↗</a>}
         </div>
       )}
       <main>
@@ -256,10 +269,7 @@ function App() {
           {!s ? (
             <>
               <h1>Debug your thinking.</h1>
-              <p className="lede">
-                Predict what Python will print. Follow the evidence to the rule
-                behind your answers.
-              </p>
+              <p className="lede">Two learners can give the same wrong answer for different reasons. Predict a few Python outputs; MindDebugger picks the next experiment to tell those rules apart.</p>
               <div className="sheet">
                 <h2>
                   {mode === "demo"
@@ -281,6 +291,7 @@ function App() {
                       onChange={(e) => describe(e.target.value)}
                       placeholder="When two names refer to the same list, I think…"
                     />
+                    <button onClick={()=>describe("I think reassigning b after b = a also changes a.")}>Use an example rule</button>
                   </>
                 ) : (
                   <p>
@@ -312,8 +323,8 @@ function App() {
                     AI is available in the self-hosted edition.
                   </p>
                 )}
-                <button className="primary" disabled={busy} onClick={begin}>
-                  Start session →
+                <button className="primary" disabled={busy || (mode==="free" && !desc.trim())} onClick={begin}>
+                  {busy?"Preparing experiments…":"Start session →"}
                 </button>
               </div>
             </>
@@ -365,7 +376,7 @@ function App() {
               <p>{s.reason}</p>
               {witness && (
                 <>
-                  <h2>{s.rule}</h2>
+                  <h2>Compact reproduction</h2>
                   <Code source={witness.source} active={trace?.line} />
                   <div className="compare">
                     <div>
@@ -377,8 +388,7 @@ function App() {
                       <pre>{witness.actual.stdout}</pre>
                     </div>
                   </div>
-                  <h3>Corrected rule</h3>
-                  <p>{s.patch}</p>
+                  <div className="rule-diff"><div><label>Rule supported by your answers</label><p>{s.rule}</p></div><div><label>Corrected Python rule</label><p>{s.patch}</p></div></div>
                   {s.explanation && <p>{s.explanation}</p>}
                 </>
               )}
@@ -497,9 +507,9 @@ function App() {
               {trace && stage !== 3 && (
                 <>
                   <h3>Object trace</h3>
-                  <p>After line {trace.line}</p>
+              <p>Step {step+1} of {witness!.actual.trace.length} · after line {trace.line}</p>
                   {Object.entries(trace.bindings).map(([k, v]) => (
-                    <pre className="binding" key={k}>
+                    <pre className={"binding "+(JSON.stringify(witness!.actual.trace[step-1]?.bindings[k])!==JSON.stringify(v)?"changed":"")} key={k}>
                       <b>{k}</b> → {v?.ref ?? "None"}
                     </pre>
                   ))}
@@ -513,6 +523,7 @@ function App() {
                     </pre>
                   ))}
                   <div className="controls">
+                    <button aria-pressed={playing} onClick={()=>{if(step+1===witness!.actual.trace.length)stepTo(0);play(!playing);}}>{playing?"Pause":"Play trace"}</button>
                     <button
                       disabled={step === 0}
                       onClick={() => stepTo(step - 1)}
