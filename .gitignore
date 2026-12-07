@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.local/
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.sqlite*
+/MINDDEBUGGER_MASTER_SPEC.md
