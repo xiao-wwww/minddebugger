@@ -12,3 +12,9 @@ All six candidates interpret the same ordered statement tuples. The domain is bo
 | AL03 | A full slice duplicates the whole nested structure | slice_inner | Nested objects remain shared. |
 
 Run the pairwise witness check and hand-derived fixtures with `python -m unittest discover -s backend/tests`. Integer variation within a family counts once. Mixed rules may be indistinguishable from one supported rule. Function arguments, scope and the mutability module remain outside this slice.
+
+## List mutation extension
+
+The second candidate scope contains H00, MU01, MU02 and MU03. MU01 returns the modified list from append. MU02 returns an appended copy while leaving the receiver untouched, including when the return value is discarded. MU03 mutates and returns the left list in a list addition. Each candidate follows baseline semantics for its unaffected operations. Explicit concatenation is limited to a list plus a singleton list. The six diagnostic and four transfer families in this scope include independent checks of return values and original receiver state. Integer cells (MU04), functions and scope are deferred.
+
+[Complete pairwise witness matrix](evidence/witnesses.json). A scope is fixed for the attempt. When the scope fails to fit, the system can abstain. Cross-scope replay requires shared evaluable evidence and is unavailable in this release.

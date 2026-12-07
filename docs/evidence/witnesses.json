@@ -1,0 +1,142 @@
+{
+  "assignment_aliasing": {
+    "H00/AS01": [
+      "outer",
+      "inner",
+      "replace",
+      "chain",
+      "slice_chain"
+    ],
+    "H00/AS02": [
+      "outer",
+      "replace",
+      "chain",
+      "slice_chain"
+    ],
+    "H00/AL01": [
+      "rebind",
+      "detach"
+    ],
+    "H00/AL02": [
+      "slice_outer",
+      "slice_chain",
+      "slice_replace"
+    ],
+    "H00/AL03": [
+      "slice_inner",
+      "slice_chain"
+    ],
+    "AS01/AS02": [
+      "inner",
+      "chain",
+      "slice_chain"
+    ],
+    "AS01/AL01": [
+      "outer",
+      "inner",
+      "rebind",
+      "detach",
+      "replace",
+      "chain",
+      "slice_chain"
+    ],
+    "AS01/AL02": [
+      "outer",
+      "inner",
+      "replace",
+      "chain",
+      "slice_outer",
+      "slice_chain",
+      "slice_replace"
+    ],
+    "AS01/AL03": [
+      "outer",
+      "inner",
+      "replace",
+      "chain",
+      "slice_inner",
+      "slice_chain"
+    ],
+    "AS02/AL01": [
+      "outer",
+      "rebind",
+      "detach",
+      "replace",
+      "chain",
+      "slice_chain"
+    ],
+    "AS02/AL02": [
+      "outer",
+      "replace",
+      "chain",
+      "slice_outer",
+      "slice_chain",
+      "slice_replace"
+    ],
+    "AS02/AL03": [
+      "outer",
+      "replace",
+      "chain",
+      "slice_inner",
+      "slice_chain"
+    ],
+    "AL01/AL02": [
+      "rebind",
+      "detach",
+      "slice_outer",
+      "slice_chain",
+      "slice_replace"
+    ],
+    "AL01/AL03": [
+      "rebind",
+      "detach",
+      "slice_inner",
+      "slice_chain"
+    ],
+    "AL02/AL03": [
+      "slice_outer",
+      "slice_inner",
+      "slice_chain",
+      "slice_replace"
+    ]
+  },
+  "list_mutation": {
+    "H00/MU01": [
+      "append_value",
+      "append_state",
+      "append_plus"
+    ],
+    "H00/MU02": [
+      "append_value",
+      "append_state",
+      "append_alias",
+      "plus_alias",
+      "append_plus"
+    ],
+    "H00/MU03": [
+      "plus_state",
+      "plus_alias",
+      "append_plus"
+    ],
+    "MU01/MU02": [
+      "append_state",
+      "append_alias",
+      "plus_alias"
+    ],
+    "MU01/MU03": [
+      "append_value",
+      "append_state",
+      "plus_state",
+      "plus_alias",
+      "append_plus"
+    ],
+    "MU02/MU03": [
+      "append_value",
+      "append_state",
+      "append_alias",
+      "plus_state",
+      "plus_alias",
+      "append_plus"
+    ]
+  }
+}

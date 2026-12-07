@@ -7,7 +7,7 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
-from .program import DIAGNOSTIC, MODELS, compile_program, experiment, identifier, predict
+from .program import DIAGNOSTIC, MODELS, MUTATION_PROGRAMS, SCOPES, compile_program, experiment, identifier, predict
 
 OTHER = "Other output"
 SKIP = "I don't know"
@@ -24,7 +24,8 @@ def admit(family, seed=1):
     if run.returncode:
         raise RuntimeError("Restricted worker unavailable")
     actual = json.loads(run.stdout)
-    predictions = {m: predict(spec, m) for m in MODELS}
+    models = SCOPES["list_mutation"] if family in MUTATION_PROGRAMS else MODELS
+    predictions = {m: predict(spec, m) for m in models}
     if predictions["H00"] != actual["stdout"]:
         raise ValueError("Interpreter disagreement")
     return dict(id=identifier(spec), spec=spec, source=compile_program(spec),

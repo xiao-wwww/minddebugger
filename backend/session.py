@@ -4,18 +4,19 @@ import secrets
 from datetime import datetime, timezone
 
 from .engine import OTHER, SKIP, admit, alphabet, assess, condition, entropy, select, uniform
-from .program import DIAGNOSTIC, MODELS, RULES
+from .program import POOLS, SCOPES, RULES
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def create(mode, seed=1):
+def create(mode, seed=1, scope="assignment_aliasing"):
+    models = SCOPES[scope]
     s = dict(id=secrets.token_hex(8), created=now(), mode=mode, provider="Curated library",
-             revision=0, phase="DIAGNOSING", result=None, model=None, prior=uniform(),
-             errors=dict.fromkeys(MODELS, 0), fits=dict.fromkeys(MODELS, 1.), events=[],
-             repairs=[], tests=[], attempts=0, seed=seed, pool={f:seed for f in DIAGNOSTIC},
+             scope=scope,revision=0, phase="DIAGNOSING", result=None, model=None, prior=uniform(models),
+             errors=dict.fromkeys(models, 0), fits=dict.fromkeys(models, 1.), events=[],
+             repairs=[], tests=[], attempts=0, seed=seed, pool={f:seed for f in POOLS[scope]},
              current=None, gain=0, reason="", llm=[], restatement="")
     advance(s)
     return s
@@ -93,7 +94,11 @@ def transfer(s, level):
     # Different seeds across attempts, and held-out structural families.
     families = {"AS01":"transfer_deep","AS02":"transfer_shallow","AL01":"transfer_basic",
                 "AL02":"transfer_slice","AL03":"transfer_nested_slice"}
-    family = (families[s["model"]],"transfer_order","transfer_mixed")[level-1]
+    if s.get("scope")=="list_mutation":
+        basic="transfer_concat" if s["model"]=="MU03" else "transfer_return"
+        family=(basic,"transfer_mut_order","transfer_mut_combined")[level-1]
+    else:
+        family = (families[s["model"]],"transfer_order","transfer_mixed")[level-1]
     seed = 10 + s["attempts"]*4 + level
     s["current"] = admit(family, seed)["spec"]
 

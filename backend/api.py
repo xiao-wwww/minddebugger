@@ -37,6 +37,7 @@ class Start(BaseModel):
     model_config=ConfigDict(extra="forbid")
     mode: Literal["guided","demo","free"]
     description: str = Field(default="",max_length=1200)
+    scope: Literal["assignment_aliasing","list_mutation"]="assignment_aliasing"
 
 
 class Action(BaseModel):
@@ -78,14 +79,18 @@ def health():
 @app.post("/api/session")
 def start(data:Start):
     token=secrets.token_urlsafe(32)
-    s=session.create(data.mode)
+    s=session.create(data.mode,scope=data.scope if data.mode=="guided" else "assignment_aliasing")
     if data.mode=="free":
         try:
             interpretation=provider.understand(s,data.description)
         except ValueError:
             raise HTTPException(422,"Live interpretation is unavailable. Choose Guided diagnosis to continue with the curated library.")
-        if interpretation.scope!="assignment_aliasing":
+        if interpretation.scope in ("unsupported","clarify"):
             raise HTTPException(422,"Describe a specific Python list assignment, rebinding or slice, or choose Guided diagnosis.")
+        if interpretation.scope!=s["scope"]:
+            previous=s["llm"]
+            s=session.create(data.mode,scope=interpretation.scope)
+            s["llm"]=previous
         s["provider"]="OpenAI interpretation · curated library"
         s["interpretation"]=interpretation.restatement
         try:

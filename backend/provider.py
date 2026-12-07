@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .engine import admit, information
-from .program import DIAGNOSTIC, RULES, validate
+from .program import POOLS, RULES, validate
 
 
 class Strict(BaseModel):
@@ -17,7 +17,7 @@ class Strict(BaseModel):
 
 
 class Interpretation(Strict):
-    scope: Literal["assignment_aliasing","clarify","unsupported"]
+    scope: Literal["assignment_aliasing","list_mutation","clarify","unsupported"]
     restatement: str = Field(max_length=240)
 
 
@@ -87,7 +87,7 @@ def call(s, operation, schema, instructions, data):
 
 def understand(s, description):
     return call(s,"understand",Interpretation,
-                "Interpret the English learner statement. The supported concept is Python list assignment, aliasing, rebinding and full slicing. Request clarification for vague text. Mark unrelated topics or other languages unsupported. Restate neutrally without revealing correct behavior.",
+                "Map English input to assignment_aliasing for references, rebinding or slices, or list_mutation for append return or list addition. Request clarification for vague text. Mark unrelated topics or other languages unsupported. Restate neutrally without revealing correct behavior.",
                 {"description":description})
 
 
@@ -95,11 +95,11 @@ def generate(s, description):
     from . import session
     result=call(s,"generate",Generation,
                 "Propose up to three different discriminating experiments by filling closed template slots. Choose a listed family and an integer seed from 2 through 90. Favor a useful split among the supplied rules.",
-                {"description":description,"families":DIAGNOSTIC,"rules":{k:v[0] for k,v in RULES.items()}})
+                {"description":description,"families":POOLS[s["scope"]],"rules":{k:RULES[k][0] for k in s["prior"]}})
     seen=set()
     counts=dict(raw=len(result.proposals),valid=0,useful=0)
     for item in result.proposals:
-        if item.family not in DIAGNOSTIC:
+        if item.family not in s["pool"]:
             continue
         try:
             spec=validate(dict(version=1,**item.model_dump()))
