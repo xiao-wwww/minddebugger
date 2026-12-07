@@ -122,7 +122,9 @@ def start(data: Start):
             )
         if interpretation.scope != s["scope"]:
             previous = s["llm"]
+            session_id = s["id"]
             s = session.create(data.mode, scope=interpretation.scope)
+            s["id"] = session_id
             s["llm"] = previous
         s["provider"] = "OpenAI interpretation · curated library"
         s["interpretation"] = interpretation.restatement

@@ -1,7 +1,7 @@
 name: Build container and publish demo
 on:
   push:
-    branches: [main]
+    branches: [main, dev/competition-enhancement]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,8 +34,10 @@ jobs:
           python -m http.server 8727 --bind 127.0.0.1 --directory frontend/dist &
           DEMO_URL=http://127.0.0.1:8727 PYTHONPATH=. python tests/public_demo.py
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with: {path: frontend/dist}
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
