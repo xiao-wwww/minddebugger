@@ -27,3 +27,20 @@ The deterministic cohort uses the curated library throughout. The live sample ad
 ![Known-model accuracy versus noise](../benchmarks/results/accuracy.svg)
 
 ![Mean questions versus noise](../benchmarks/results/mean_questions.svg)
+
+## Competition enhancement: independent challenge experiment
+
+The candidate policy asks for a new prediction before a provisional decision. It prioritizes families where the leading deviation is silent and another deviation that previously shared its effects is observable. Ties use behavioral novelty, information gain, program size and content ID. It sees model predictions and past questions only. Challenges share the eight-question ceiling. A contradicting answer updates the Bayesian posterior and prevents a unique decision on that attempt.
+
+The calibrated candidates required one or two confirming challenges. The selection gate required unconditional accuracy and coverage each within three percentage points of the stable algorithm, lower mixed/guess unique rates, and fewer questions than matched random. Neither candidate passed calibration. The one-challenge result below is exploratory; production retains v0.1 inference. The held-out results were not used to revise the gates.
+
+| Held-out metric | Stable adaptive | One challenge | One challenge, random initial selection |
+|---|---:|---:|---:|
+| Correct / 5,000 known | 4,468 (89.36%) | 3,942 (78.84%) | 3,563 (71.26%) |
+| Unique / 5,000 known | 4,747 (94.94%) | 4,073 (81.46%) | 3,685 (73.70%) |
+| Wrong / 5,000 known | 279 (5.58%) | 131 (2.62%) | 122 (2.44%) |
+| Mean questions, known | 2.5698 | 3.5164 | 4.9446 |
+
+Held-out mixed unique decisions fell from 200/200 to 100/200 and plausible-choice guesser unique decisions from 182/200 to 86/200. On the original cohort the original mixed learner still received 100/100 unique decisions, while uniform guesser unique decisions fell from 66/100 to 11/100. A confirm-or-abstain challenge costs substantial coverage under forced response noise. Separate composition fixtures and seed ranges are in the evaluator. Repeated noiseless trials do not represent independent human learners.
+
+Run `python -m benchmarks.challenge_eval` from the root. All 16,500 unchanged adaptive, random and fixed reference attempts matched the original raw records, including observations. [Selection rules](../benchmarks/challenge_design.json) · [Counts](../benchmarks/results/v0.2/challenge-summary.json) · [Paired observations](../benchmarks/results/v0.2/challenge.jsonl.gz)

@@ -31,13 +31,15 @@ def choose(scope, weights, seen, policy, seed):
     return select(p, pool, seen, policy, seed)
 
 
-def play(scope, rule, noise, seed, policy):
+def play(scope, rule, noise, seed, policy, *, challenges=0, learner=None):
     p = uniform(SCOPES[scope])
     mismatches = dict.fromkeys(p, 0)
     initial = entropy(p)
     log = []
     seen = []
     n = 0
+    passed_challenges = 0
+    challenge_leader = None
     while True:
         method = policy if policy in ("random", "fixed") else "adaptive"
         selection = choose(
@@ -50,7 +52,22 @@ def play(scope, rule, noise, seed, policy):
         status, model, _ = assess(
             p, mismatches, n, len(seen), not selection, policy != "no_fit"
         )
-        if status != "DIAGNOSING":
+        checking = False
+        if challenges and model is not None:
+            if challenge_leader != model:
+                passed_challenges = 0
+            challenge_leader = model
+            if passed_challenges < challenges:
+                from .challenge_policy import challenge_question
+
+                selection = challenge_question(
+                    p, [admit(f) for f in POOLS[scope]], seen, model
+                )
+                if not selection or len(seen) >= CFG["max_questions"]:
+                    status, model = "INSUFFICIENT_EVIDENCE", None
+                    break
+                checking = True
+        if status != "DIAGNOSING" and not checking:
             break
         q, ig = selection
         f = q["spec"]["family"]
@@ -59,7 +76,9 @@ def play(scope, rule, noise, seed, policy):
         rng = random.Random(f"{seed}/{f}")
         choices = alphabet(q, p)
         a = response(f, rule)
-        if rule == "SKIP":
+        if learner is not None:
+            a = learner(f, choices, rng)
+        elif rule == "SKIP":
             a = SKIP
         elif rule == "GUESS":
             a = rng.choice(choices)
@@ -81,6 +100,13 @@ def play(scope, rule, noise, seed, policy):
             # on a point mass the common stopping rule may instead abstain.
         else:
             _, p = condition(p, pred, a, len(choices))
+        if checking:
+            if pred[challenge_leader] != a:
+                status, model, _ = assess(p, mismatches, n, len(seen), False)
+                if status != "UNKNOWN":
+                    status, model = "AMBIGUOUS", None
+                break
+            passed_challenges += 1
     return dict(
         scope=scope,
         rule=rule,

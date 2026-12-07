@@ -1,0 +1,10 @@
+{
+  "version":"challenge-1",
+  "calibration_first_seed":700000,
+  "held_out_first_seed":900000,
+  "trials_per_profile":100,
+  "candidate_challenges":[1,2],
+  "selection":"Choose on calibration only. Require known accuracy and coverage each within 3 percentage points of stable adaptive, fewer questions than matched random, and fewer unique calls for both mixed and guessing profiles. Prefer lower combined mixed/guess unique rate among passing candidates. If neither passes, report one challenge as exploratory and retain v0.1.",
+  "confirmation":"The current top rule must correctly predict the reserved answer. Any challenge disagreement yields ambiguity unless all-model absolute fit warrants UNKNOWN. Skips consume the shared eight-question budget.",
+  "held_out":"Distinct seeds, alternate mixed mechanisms, and a guessing policy that excludes Other. Compare frozen candidate with stable on all held-out cases and report the original benchmark separately."
+}
