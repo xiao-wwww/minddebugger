@@ -1,0 +1,258 @@
+[
+  {
+    "type": "model_only",
+    "rule": "H00",
+    "history": [
+      {
+        "family": "append_plus",
+        "answer": "[1]\nNone"
+      },
+      {
+        "family": "append_state",
+        "answer": "[1, 2]\nNone"
+      }
+    ],
+    "operations": [
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 404,
+        "output_tokens": 22,
+        "latency_ms": 2489
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 415,
+        "output_tokens": 22,
+        "latency_ms": 1933
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 430,
+        "output_tokens": 21,
+        "latency_ms": 1989
+      }
+    ],
+    "decision": "H00"
+  },
+  {
+    "type": "model_only",
+    "rule": "MU01",
+    "history": [
+      {
+        "family": "append_plus",
+        "answer": "[1]\n[1, 3, 2]"
+      },
+      {
+        "family": "append_state",
+        "answer": "[1, 2]\n[1, 2]"
+      }
+    ],
+    "operations": [
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 404,
+        "output_tokens": 22,
+        "latency_ms": 1836
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 423,
+        "output_tokens": 22,
+        "latency_ms": 2196
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 443,
+        "output_tokens": 21,
+        "latency_ms": 2014
+      }
+    ],
+    "decision": "MU01"
+  },
+  {
+    "type": "model_only",
+    "rule": "MU02",
+    "history": [
+      {
+        "family": "append_plus",
+        "answer": "[1]\n[1, 3, 2]"
+      },
+      {
+        "family": "append_state",
+        "answer": "[1]\n[1, 2]"
+      }
+    ],
+    "operations": [
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 404,
+        "output_tokens": 22,
+        "latency_ms": 1685
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 423,
+        "output_tokens": 22,
+        "latency_ms": 5830
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 440,
+        "output_tokens": 21,
+        "latency_ms": 2153
+      }
+    ],
+    "decision": "MU02"
+  },
+  {
+    "type": "model_only",
+    "rule": "MU03",
+    "history": [
+      {
+        "family": "append_plus",
+        "answer": "[1, 3, 2]\nNone"
+      },
+      {
+        "family": "plus_state",
+        "answer": "[1, 3]"
+      }
+    ],
+    "operations": [
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 404,
+        "output_tokens": 22,
+        "latency_ms": 2193
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 421,
+        "output_tokens": 22,
+        "latency_ms": 2453
+      },
+      {
+        "operation": "model_only",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 434,
+        "output_tokens": 21,
+        "latency_ms": 2089
+      }
+    ],
+    "decision": "MU03"
+  },
+  {
+    "type": "mapping",
+    "input": "A list slice seems to copy its nested lists too.",
+    "expected": "assignment_aliasing",
+    "output": {
+      "scope": "assignment_aliasing",
+      "restatement": "You\u2019re asking whether slicing a list also copies the nested lists it contains."
+    },
+    "operations": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 166,
+        "output_tokens": 34,
+        "latency_ms": 2329
+      }
+    ]
+  },
+  {
+    "type": "mapping",
+    "input": "I think append gives me the updated list as a return value.",
+    "expected": "list_mutation",
+    "output": {
+      "scope": "list_mutation",
+      "restatement": "You think append returns the updated list."
+    },
+    "operations": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 168,
+        "output_tokens": 27,
+        "latency_ms": 1772
+      }
+    ]
+  },
+  {
+    "type": "mapping",
+    "input": "Could you solve my trigonometry homework?",
+    "expected": "unsupported",
+    "output": {
+      "scope": "unsupported",
+      "restatement": "The user is asking for help solving trigonometry homework."
+    },
+    "operations": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 164,
+        "output_tokens": 29,
+        "latency_ms": 2115
+      }
+    ]
+  },
+  {
+    "type": "mapping",
+    "input": "I am unsure about Python.",
+    "expected": "clarify",
+    "output": {
+      "scope": "clarify",
+      "restatement": "What would you like help understanding about Python? You can share a specific question or a short code example."
+    },
+    "operations": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 161,
+        "output_tokens": 39,
+        "latency_ms": 2642
+      }
+    ]
+  }
+]

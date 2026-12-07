@@ -1,0 +1,9 @@
+{
+  "pairs": 5000,
+  "mean_fewer": 1.551,
+  "percentile95": [
+    1.5006,
+    1.605
+  ],
+  "replicates": 1000
+}

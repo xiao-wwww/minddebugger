@@ -1,0 +1,10 @@
+{
+  "version":"paired-v1","registry_commit":"bd873a8a52e7d1eedb976908f1fdbca12e312ca0",
+  "first_seed":143911,"replicates":100,"noise":[0,0.05,0.10,0.20,0.30],
+  "likelihood_noise":0.10,"posterior_min":0.90,"margin":0.30,"min_evidence":2,
+  "fit_tail":0.025,"max_questions":8,
+  "policies":["adaptive","random","fixed","no_fit","elimination"],
+  "ood":["MIXED","UNKNOWN","EQUIVALENT","GUESS","SKIP"],
+  "llm_comparison":{"scope":"list_mutation","rules":["H00","MU01","MU02","MU03"],"noise":0,"questions_per_batch":1,"max_questions":6,"max_requests":28},
+  "metrics":"all in-family scenarios in accuracy and coverage denominators; conditional accuracy among unique decisions; all questions including skips and abstentions"
+}
