@@ -6,7 +6,7 @@ services:
     branch: dev/competition-enhancement
     region: oregon
     plan: free
-    autoDeployTrigger: off
+    autoDeployTrigger: "off"
     healthCheckPath: /api/health
     envVars:
       - key: PORT

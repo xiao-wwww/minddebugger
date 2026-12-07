@@ -18,7 +18,7 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="Predict the output")).to_be_visible(
         timeout=100000
     )
-    page.screenshot(path="docs/evidence/live-workspace.png")
+    page.screenshot(path="docs/evidence/v0.2/live-workspace.png")
     while page.get_by_role("heading", name="Predict the output").count():
         src = "\n".join(page.locator(".line code").all_text_contents())
         with page.expect_response("**/api/action"):

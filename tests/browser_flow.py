@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 from backend.engine import admit
 from backend.program import PROGRAMS
 
-shots = Path("docs/evidence")
+shots = Path(".local/browser-checks")
 shots.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as driver:
     browser = driver.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))

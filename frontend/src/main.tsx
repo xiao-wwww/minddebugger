@@ -28,6 +28,14 @@ type Workspace = {
   phase: string;
   mode: string;
   provider: string;
+  interpretation?: string;
+  ai?: {
+    operation: string;
+    status: string;
+    model: string;
+    valid?: number;
+    useful?: number;
+  }[];
   revision: number;
   count: number;
   attempts: number;
@@ -334,13 +342,10 @@ function App() {
         </div>
         <span className="sep">/</span> <span>Python workspace</span>
         <i>
-          {s
-            ? s.mode === "free"
-              ? "Live AI Mode"
-              : "Offline Demo Mode"
-            : mode === "free"
-              ? "Live AI Mode"
-              : "Offline Demo Mode"}
+          {(s?.mode ?? mode) !== "free" ||
+          s?.provider.includes("curated repair")
+            ? "Offline Demo Mode"
+            : "Live AI Mode"}
         </i>
       </header>
       <nav aria-label="Session progress">
@@ -554,6 +559,49 @@ function App() {
                   : s.result?.replaceAll("_", " ")}
               </p>
               <p>{s.reason}</p>
+              {s.mode === "free" && (
+                <>
+                  {s.interpretation && (
+                    <p>
+                      <strong>OpenAI interpreted your rule</strong>
+                      <br />
+                      {s.interpretation}
+                    </p>
+                  )}
+                  {s.provider.includes("curated repair") && (
+                    <p role="status">
+                      Live repair was unavailable. This correction comes from
+                      the verified rule library.
+                    </p>
+                  )}
+                  <details>
+                    <summary>AI contributions in this session</summary>
+                    {(s.ai || []).map((event, i) => (
+                      <p key={i}>
+                        <strong>
+                          {{
+                            understand: "English interpretation",
+                            compose_v2: "Composed experiments",
+                            generate: "Template experiments",
+                            explain: "Targeted repair",
+                          }[event.operation] || event.operation}
+                        </strong>
+                        {" · "}
+                        {event.status === "ok"
+                          ? "Completed"
+                          : "Unavailable"} · {event.model}
+                        {event.useful !== undefined && (
+                          <>
+                            <br />
+                            {event.valid} validated · {event.useful} admitted
+                          </>
+                        )}
+                      </p>
+                    ))}
+                    <p>{s.provider}</p>
+                  </details>
+                </>
+              )}
               {witness && (
                 <>
                   <h2>Compact reproduction</h2>
