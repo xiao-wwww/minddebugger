@@ -2,9 +2,11 @@
 
 **An AI-powered human mental model debugger for Python.** Predict a program’s output, inspect the rule that best fits your answers, and test a targeted correction on fresh programs.
 
-[Try the interactive demo](https://xiao-wwww.github.io/minddebugger/) · [Watch the walkthrough](docs/evidence/walkthrough.webm) · [Inspect an actual OpenAI interaction](docs/evidence/live.json)
+[Try the public offline demo](https://xiao-wwww.github.io/minddebugger/) · [Watch the competition build](docs/evidence/v0.2/offline-walkthrough.webm) · [Inspect real OpenAI experiments](benchmarks/results/v0.2/composition-live.json)
 
-![Live diagnostic workspace with Python source and evidence log](docs/evidence/diagnosis.png)
+![Repair workspace showing the linked-name prediction, actual Python output, posterior and object trace](docs/evidence/v0.2/repair-1440.png)
+
+The competition branch keeps the v0.1.0 release available. Its native Live AI Mode uses English input, composed experiments and trace-grounded repair. The anonymous Render deployment is pending owner setup and public acceptance. GitHub Pages currently serves the stable Offline Demo Mode. [Version comparison](docs/V0.1-V0.2.md) · [Free deployment and budget controls](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
 
 ## Try a session
 

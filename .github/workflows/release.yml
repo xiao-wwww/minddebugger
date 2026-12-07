@@ -44,8 +44,23 @@ jobs:
             python -m playwright install --only-shell chromium
           fi
       - run: DEMO_URL=http://localhost:8000 PYTHONPATH=. python tests/browser_flow.py
+      - run: DEMO_URL=http://localhost:8000 PYTHONPATH=. python tests/browser_onboarding.py
+      - run: FALLBACK_NATIVE_URL=http://localhost:8000 python tests/browser_fallback.py
+      - name: Rehearse cold worker startup on constrained compute
+        run: |
+          docker update --cpus 0.1 "$(docker compose ps -q workspace)"
+          docker compose restart workspace
+          curl --retry 30 --retry-all-errors --retry-delay 1 --max-time 6 -fsS http://localhost:8000/api/health
+          python -c 'import httpx,time; t=time.monotonic(); r=httpx.post("http://localhost:8000/api/session",json={"mode":"demo"},timeout=60); r.raise_for_status(); assert r.json()["workspace"]["question"]; print("Cold first question (seconds):",round(time.monotonic()-t,2))'
+          docker compose exec -T workspace cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.peak
       - run: docker compose down
-      - run: npm ci --prefix frontend && VITE_CURATED_DEMO=1 npm --prefix frontend run build -- --base=./
+      - run: npm ci --prefix frontend
+      - name: Check cold, unavailable and ready live discovery on Pages
+        run: |
+          VITE_CURATED_DEMO=1 VITE_PUBLIC_LIVE_ORIGIN=https://review-fixture.invalid npm --prefix frontend run build -- --base=./ --outDir=../.local/discovery
+          python -m http.server 8735 --bind 127.0.0.1 --directory .local/discovery &
+          FALLBACK_PAGES_URL=http://127.0.0.1:8735 python tests/browser_fallback.py
+      - run: VITE_CURATED_DEMO=1 npm --prefix frontend run build -- --base=./
         env:
           VITE_PUBLIC_LIVE_ORIGIN: ${{ vars.PUBLIC_LIVE_ORIGIN }}
       - run: python -m deploy.build_demo

@@ -16,7 +16,7 @@ In the public simulation, select **Start session** and choose **Use simulated pr
 
 ## How it works
 
-GPT-6.2 Sol interprets a description, proposes schema-constrained template instances and selects relevant verified repair facts. The service validates each program, executes it in a restricted CPython worker and checks predictions made by each registered rule. The next question maximizes expected information gain. Bayesian updates and an independent mismatch check can lead to a supported rule, correct-in-scope result or abstention. FastAPI, SQLite, React and TypeScript implement the native workspace. Pyodide runs the Python controller for the public curated simulation.
+GPT-6.2 Sol interprets an English description, proposes a bounded sequence of Python operations and selects repair facts grounded in the learner's actual mismatch. The service compiles each proposal through its allowlisted DSL, runs it in a restricted CPython worker, and admits a generated experiment when its outcomes separate registered rules in a new way. The next question maximizes expected information gain. Bayesian updates and a mismatch check can lead to a supported rule, correct-in-scope result or abstention. FastAPI, SQLite, React and TypeScript implement the native workspace. Pyodide runs the Python controller in the public curated simulation.
 
 [Representative AI inputs and outputs](evidence/live.json) · [Architecture and related work](ARCHITECTURE.md) · [AI disclosure](AI_USAGE.md)
 
@@ -25,6 +25,10 @@ GPT-6.2 Sol interprets a description, proposes schema-constrained template insta
 Across 5,000 in-family synthetic scenarios the adaptive method identified the correct rule 4,484 times, averaging 2.57 questions. Random selection solved 4,175 on the same cohort and averaged 4.12. A separate 500 scenarios exercised guessing, skips, out-of-family and mixed behavior. These results describe an engineered simulation. A concrete failure occurred in all 100 mixed recursive-copy trials: the selected questions supported only one component before stopping. Human studies and better mixed-rule evidence are future work.
 
 [Evaluation, raw data and uncertainty](BENCHMARK.md) · [Scope and limitations](LIMITATIONS.md)
+
+The competition build made 12 real OpenAI requests across three synthetic English scenarios. Nine composed proposals ran successfully; seven structures were distinct, and two new outcome partitions survived admission. On a separate 5,000-case paired cohort, adding those experiments recovered 4,593 rules versus 4,454 with the fixed bank. A counterevidence study also found a trade-off: an extra challenge reduced wrong declarations but pushed too many known learners into abstention. The stable inference rule remains active. Participants in a human study to date: zero. [Live interactions](../benchmarks/results/v0.2/composition-live.json) · [Competition walkthrough, recorded offline](evidence/v0.2/offline-walkthrough.webm) · [Human study protocol](USER-STUDY.md)
+
+Entrant review before submission: verify the anonymous hosted live endpoint and paste its tested URL only after it passes. The current public link is the stable browser-local edition. The competition recording shows the labeled scripted learner on the native offline build.
 
 ## Entrant and sources
 

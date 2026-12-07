@@ -279,11 +279,12 @@ def view(s):
             model=s["model"],
             reason=s["reason"],
             posterior=s["prior"],
+            hypothesis_names={m: RULES[m][0] for m in s["prior"]},
             fit=s["fits"],
             events=s["events"],
             restatement=s["restatement"],
             registry="1",
-            dsl="1",
+            dsl="1,2" if any(f.startswith("v2/") for f in s["pool"]) else "1",
             evidence=[
                 dict(id=e["id"], predictions=getq(e["spec"])["predictions"])
                 for e in s["events"]

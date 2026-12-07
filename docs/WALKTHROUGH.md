@@ -8,4 +8,6 @@
 4. Restate the corrected rule and answer three fresh exercises. The report records every attempt, including incorrect answers. [Report screenshot](evidence/report.png).
 5. Open the synthetic evaluation for all denominators, including abstentions, and inspect the observed mixed-rule failure. [Benchmark](BENCHMARK.md).
 
-To reproduce the recording with an authorized native API session, set DEMO_URL to the service URL and run `PYTHONPATH=. python tests/record_walkthrough.py` after installing Playwright Chromium. Captions are overlaid on actual browser activity. The public demo can be verified without live credentials using tests/public_demo.py.
+The competition build has a [new English recording](evidence/v0.2/offline-walkthrough.webm), a [scripted browser receipt](evidence/v0.2/offline-browser.json), and [desktop](evidence/v0.2/repair-1440.png) and [mobile](evidence/v0.2/repair-390.png) repair screens. The new recording exercised a native server in Offline Demo Mode, including real trace playback and all three transfer exercises. The v0.1 live recording remains available above.
+
+To reproduce, set `DEMO_URL` to a native service and run `PYTHONPATH=. python tests/record_walkthrough.py` with Playwright Chromium installed. With an authorized live deployment set `RECORD_LIVE=1`; the recorder requires successful interpretation, composition and explanation receipts and all three transfer results. Captions are overlaid on the browser. Use `tests/public_demo.py` for the independent public Pages flow.

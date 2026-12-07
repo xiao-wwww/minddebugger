@@ -1,10 +1,11 @@
 """Record the real live workflow with a labeled scripted learner and English captions."""
 
 import os
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from backend.engine import admit
-from backend.program import DIAGNOSTIC, compile_program, experiment
+from scripted_learner import linked_name_answer
 
 
 def caption(page, text, ms):
@@ -23,8 +24,12 @@ def caption(page, text, ms):
 
 
 def main():
+    live = os.getenv("RECORD_LIVE") == "1"
+    dest = Path("docs/evidence/v0.2")
+    dest.mkdir(exist_ok=True)
+    mode = "live" if live else "offline"
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
         ctx = b.new_context(
             viewport={"width": 1440, "height": 960},
             record_video_dir=".local/recordings",
@@ -35,17 +40,20 @@ def main():
         page.goto(os.environ["DEMO_URL"])
         caption(
             page,
-            "MindDebugger tests the rule behind a prediction. This recording uses a scripted learner and live OpenAI calls.",
-            6000,
+            "A scripted learner expects two names to stay linked after reassignment. Can the debugger find its rule?",
+            3500,
         )
-        page.get_by_role("button", name="Free diagnosis").click()
-        page.get_by_label("Your understanding").fill(
-            "After b = a, I believe reassigning b changes a too."
-        )
+        if live:
+            page.get_by_role("button", name="Free diagnosis").click()
+            page.get_by_label("Your understanding").fill(
+                "After b = a, I believe reassigning b changes a too."
+            )
         caption(
             page,
-            "First, the learner describes a rule in English. OpenAI maps it to a supported concept and proposes constrained experiments.",
-            5000,
+            "Live AI Mode: interpret this description and propose bounded experiments."
+            if live
+            else "Offline Demo Mode: the fixed library and interpreter evidence power this session.",
+            3000,
         )
         with page.expect_response("**/api/session") as started:
             page.get_by_role("button", name="Start session").click()
@@ -53,47 +61,51 @@ def main():
         expect(page.get_by_role("heading", name="Predict the output")).to_be_visible(
             timeout=100000
         )
+        last = started.value.json()["workspace"]
+        visited = []
         while page.get_by_role("heading", name="Predict the output").count():
             src = "\n".join(page.locator(".line code").all_text_contents())
-            f, n = next(
-                (f, n)
-                for f in DIAGNOSTIC
-                for n in range(1, 91)
-                if compile_program(experiment(f, n)) == src
+            visited.append(
+                {
+                    "source": src,
+                    "origin": last["question"]["origin"],
+                    "gain": last["gain"],
+                }
             )
-            q = admit(f, n)
+            page.screenshot(path=str(dest / f"{mode}-diagnosis.png"))
             caption(
                 page,
                 "The diagnosis engine ranks experiments by expected information gain. The scripted learner answers using its linked-name rule.",
-                4500,
+                2600,
             )
-            with page.expect_response("**/api/action"):
-                page.get_by_role(
-                    "button", name=q["predictions"]["AL01"], exact=True
-                ).click()
+            with page.expect_response("**/api/action") as reply:
+                if live:
+                    page.get_by_role(
+                        "button", name=linked_name_answer(src), exact=True
+                    ).click()
+                else:
+                    page.get_by_role("button", name="Use simulated prediction").click()
+            last = reply.value.json()
             page.wait_for_function("!document.querySelector('section button:disabled')")
         expect(page.get_by_text("Permanently linked names", exact=True)).to_be_visible()
         caption(
             page,
             "The evidence supports a linked-name hypothesis. The witness compares the observed prediction with actual CPython output.",
-            6000,
+            3200,
         )
-        for _ in range(3):
-            btn = page.get_by_role("button", name="Next", exact=True)
-            if btn.is_enabled():
-                btn.click()
-            caption(
-                page,
-                "Follow the name bindings after each executed line. Rebinding one name leaves the other name attached to its previous list.",
-                2800,
-            )
+        page.get_by_role("button", name="Play trace").click()
+        caption(
+            page,
+            "Watch the name bindings. Rebinding one name leaves the other attached to the previous list.",
+            3900,
+        )
         page.get_by_label("Restate the corrected rule").fill(
             "Rebinding b changes only b. Mutating a shared list can be observed through either name."
         )
         caption(
             page,
             "A grounded repair links the rule to the trace. Restating it records the learner’s reflection.",
-            5000,
+            3200,
         )
         page.get_by_role("button", name="Start transfer tests").click()
         for level, f in enumerate(
@@ -102,39 +114,61 @@ def main():
             caption(
                 page,
                 f"Transfer level {level} of 3. The scripted learner now applies Python’s binding rule to this fresh exercise.",
-                4500,
+                2300,
             )
-            with page.expect_response("**/api/action"):
+            with page.expect_response("**/api/action") as reply:
                 page.get_by_role(
                     "button", name=admit(f, 14 + level)["actual"]["stdout"], exact=True
                 ).click()
+            last = reply.value.json()
         expect(page.get_by_text("Verified in Session", exact=True)).to_be_visible()
         page.get_by_text("Verified in Session", exact=True).scroll_into_view_if_needed()
+        page.screenshot(path=str(dest / f"{mode}-report.png"))
         caption(
             page,
             "Verified in Session means the three recorded transfer predictions passed. It does not measure durable learning.",
-            7000,
+            3900,
         )
         # Rows are read from the checked-in evaluation generated from raw records.
-        import json
-
         results = json.loads(Path("benchmarks/results/summary.json").read_text())
         a, r = results["known"]["adaptive"], results["known"]["random"]
         caption(
             page,
             f"Across {a['n']:,} in-family synthetic cases, adaptive selection used {a['mean_questions']:.2f} questions on average. Random selection used {r['mean_questions']:.2f}.",
-            7000,
+            4200,
         )
         mixed = results["outside"]["adaptive/MIXED"]["CONFIRMED"]
         caption(
             page,
             f"A failure worth inspecting: all {mixed} mixed-rule trials received a single diagnosis. The repository includes the raw records and reproducible benchmark.",
-            7000,
+            4500,
         )
+        if live:
+            assert [(r["operation"], r["status"]) for r in last["ai"]] == [
+                ("understand", "ok"),
+                ("compose_v2", "ok"),
+                ("explain", "ok"),
+            ]
+        else:
+            assert not last["ai"]
+        assert all(t["passed"] for t in last["tests"]) and len(last["tests"]) == 3
         page.get_by_role("button", name="Delete session & start again").click()
+        expect(page.get_by_role("heading", name="Debug your thinking.")).to_be_visible()
         video = page.video
         ctx.close()
-        video.save_as("docs/evidence/walkthrough.webm")
+        video.save_as(str(dest / f"{mode}-walkthrough.webm"))
+        receipt = {
+            "url": os.environ["DEMO_URL"],
+            "mode": mode,
+            "learner": "scripted AL01",
+            "questions": visited,
+            "result": last["result"],
+            "model": last["model"],
+            "tests": last["tests"],
+            "operations": last["ai"],
+            "verification": last["verification"],
+        }
+        (dest / f"{mode}-browser.json").write_text(json.dumps(receipt, indent=2) + "\n")
         b.close()
         print("Saved actual browser recording.")
 

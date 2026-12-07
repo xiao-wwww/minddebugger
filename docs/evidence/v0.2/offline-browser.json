@@ -1,0 +1,62 @@
+{
+  "url": "http://127.0.0.1:8738",
+  "mode": "offline",
+  "learner": "scripted AL01",
+  "questions": [
+    {
+      "source": "a = [[1]]\nb = a[:]\nc = b\nc[0].append(2)\nc.append(2)\nprint(a)\nprint(b)",
+      "origin": "Curated library",
+      "gain": 1.6595890706946306
+    },
+    {
+      "source": "a = [1]\nb = a\nb = [3]\nprint(a)",
+      "origin": "Curated library",
+      "gain": 0.6664077258738543
+    }
+  ],
+  "result": "CONFIRMED",
+  "model": "AL01",
+  "tests": [
+    {
+      "level": 1,
+      "attempt": 1,
+      "spec": {
+        "version": 1,
+        "family": "transfer_basic",
+        "seed": 15
+      },
+      "id": "507dccd7c77d2f113a5b",
+      "answer": "[17]\n[15]",
+      "expected": "[17]\n[15]",
+      "passed": true
+    },
+    {
+      "level": 2,
+      "attempt": 1,
+      "spec": {
+        "version": 1,
+        "family": "transfer_order",
+        "seed": 16
+      },
+      "id": "12063b50682b4b7beca8",
+      "answer": "[[16, 17]]\n[18]",
+      "expected": "[[16, 17]]\n[18]",
+      "passed": true
+    },
+    {
+      "level": 3,
+      "attempt": 1,
+      "spec": {
+        "version": 1,
+        "family": "transfer_mixed",
+        "seed": 17
+      },
+      "id": "c28abedfe3c12d25c5f3",
+      "answer": "[[17, 18], 18]\n[19]\n[[17, 18]]",
+      "expected": "[[17, 18], 18]\n[19]\n[[17, 18]]",
+      "passed": true
+    }
+  ],
+  "operations": [],
+  "verification": "Verified in Session"
+}

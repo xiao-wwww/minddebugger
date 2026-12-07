@@ -4,10 +4,17 @@ import "./style.css";
 import { demoRequest } from "./demo";
 const publicDemo = import.meta.env.VITE_CURATED_DEMO === "1";
 const offlineEntry = "https://xiao-wwww.github.io/minddebugger/?offline=1";
-const liveOrigin = import.meta.env.VITE_PUBLIC_LIVE_ORIGIN as string | undefined;
+const liveOrigin = import.meta.env.VITE_PUBLIC_LIVE_ORIGIN as
+  | string
+  | undefined;
 
 class ServiceError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
 }
 
 type Step = {
@@ -49,6 +56,7 @@ type Workspace = {
     actual: { stdout: string; trace: Step[] };
   };
   posterior?: Record<string, number>;
+  hypothesis_names?: Record<string, string>;
   fit?: Record<string, number>;
   result?: string;
   reason?: string;
@@ -75,7 +83,8 @@ async function request(path: string, method: string, body?: unknown) {
     throw new ServiceError(
       typeof err.detail === "string"
         ? err.detail
-        : "Request could not be completed.", r.status,
+        : "Request could not be completed.",
+      r.status,
     );
   }
   return r.json();
@@ -107,6 +116,68 @@ function Code({ source, active }: { source: string; active?: number }) {
     </div>
   );
 }
+function ObjectGraph({
+  current,
+  previous,
+}: {
+  current: Step;
+  previous?: Step;
+}) {
+  return (
+    <div className="object-graph" aria-label="Name and object relationships">
+      {Object.entries(current.objects).map(([id, items]) => {
+        const edges = Object.entries(current.bindings)
+          .filter(([, value]) => value?.ref === id)
+          .map(([name]) => name);
+        for (const [parent, elements] of Object.entries(current.objects))
+          elements.forEach((value, index) => {
+            if (typeof value === "object" && value.ref === id)
+              edges.push(parent + "[" + index + "]");
+          });
+        return (
+          <div className="object-row" key={id}>
+            <div className="incoming">
+              {edges.map((name) => (
+                <code
+                  key={name}
+                  className={
+                    name in current.bindings &&
+                    previous?.bindings[name]?.ref !== id
+                      ? "new-edge"
+                      : ""
+                  }
+                >
+                  {name}
+                </code>
+              ))}
+            </div>
+            <span aria-hidden="true">→</span>
+            <div className="object-node">
+              <small>{id}</small>
+              <code>
+                [
+                {items
+                  .map((x) => (typeof x === "number" ? x : "→ " + x.ref))
+                  .join(", ")}
+                ]
+              </code>
+            </div>
+          </div>
+        );
+      })}
+      {Object.entries(current.bindings)
+        .filter(([, v]) => v === null)
+        .map(([k]) => (
+          <div className="object-row" key={k}>
+            <code>{k}</code>
+            <span>→</span>
+            <code>None</code>
+          </div>
+        ))}
+    </div>
+  );
+}
+
 function App() {
   const [s, set] = useState<Workspace | null>(null),
     [mode, setMode] = useState("demo"),
@@ -117,42 +188,71 @@ function App() {
     [rule, write] = useState(""),
     [playing, play] = useState(false);
   const [liveEntry, setLiveEntry] = useState("");
-  const publicHost = React.useRef(!publicDemo && location.hostname.endsWith(".onrender.com"));
+  const publicHost = React.useRef(
+    !publicDemo && location.hostname.endsWith(".onrender.com"),
+  );
   React.useEffect(() => {
     if (publicDemo) {
-      if (!liveOrigin || new URLSearchParams(location.search).has("offline")) return;
+      if (!liveOrigin || new URLSearchParams(location.search).has("offline"))
+        return;
       let origin: URL;
-      try { origin = new URL(liveOrigin); } catch { return; }
-      if (origin.protocol !== "https:" || origin.username || origin.password) return;
+      try {
+        origin = new URL(liveOrigin);
+      } catch {
+        return;
+      }
+      if (origin.protocol !== "https:" || origin.username || origin.password)
+        return;
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), 4000);
-      fetch(origin.origin + "/api/health", {signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer"})
-        .then(r=>r.ok?r.json():null)
-        .then(h=>{if(h?.ready && h.public_live && h.live_configured)setLiveEntry(origin.origin);})
-        .catch(()=>{}).finally(()=>window.clearTimeout(timer));
-      return ()=>{window.clearTimeout(timer);controller.abort()};
+      fetch(origin.origin + "/api/health", {
+        signal: controller.signal,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((h) => {
+          if (h?.ready && h.public_live && h.live_configured)
+            setLiveEntry(origin.origin);
+        })
+        .catch(() => {})
+        .finally(() => window.clearTimeout(timer));
+      return () => {
+        window.clearTimeout(timer);
+        controller.abort();
+      };
     }
-    request("health","GET").then(h=>{
-      publicHost.current = h.public_live;
-      if (h.public_live && !sessionStorage.getItem("session")) {
-        if (h.live_configured) setMode("free");
-        else location.replace(offlineEntry);
-      }
-    }).catch(()=>{if(publicHost.current)location.replace(offlineEntry)});
+    request("health", "GET")
+      .then((h) => {
+        publicHost.current = h.public_live;
+        if (h.public_live && !sessionStorage.getItem("session")) {
+          if (h.live_configured) setMode("free");
+          else location.replace(offlineEntry);
+        }
+      })
+      .catch(() => {
+        if (publicHost.current) location.replace(offlineEntry);
+      });
   }, []);
   React.useEffect(() => {
-    if(!playing) return;
-    const end=(s?.witness?.actual.trace.length ?? 0)-1;
-    if(step>=end || (s?.phase!=="REPAIRING" && s?.phase!=="COMPLETED")){play(false);return;}
-    const timer=window.setTimeout(()=>stepTo(step+1),1100);
-    return ()=>window.clearTimeout(timer);
-  },[playing,step,s]);
+    if (!playing) return;
+    const end = (s?.witness?.actual.trace.length ?? 0) - 1;
+    if (step >= end || (s?.phase !== "REPAIRING" && s?.phase !== "COMPLETED")) {
+      play(false);
+      return;
+    }
+    const timer = window.setTimeout(() => stepTo(step + 1), 1100);
+    return () => window.clearTimeout(timer);
+  }, [playing, step, s]);
   React.useEffect(() => {
     if (sessionStorage.getItem("session"))
       request("session", "GET")
         .then(set)
         .catch((e) => {
-          if(publicHost.current && (e instanceof TypeError || e.status===404 || e.status>=500)){
+          if (
+            publicHost.current &&
+            (e instanceof TypeError || e.status === 404 || e.status >= 500)
+          ) {
             sessionStorage.removeItem("session");
             location.replace(offlineEntry);
           } else error(e.message);
@@ -165,13 +265,22 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      if (publicHost.current && (e instanceof TypeError || (e as Error).name === "TimeoutError"
-          || (e instanceof ServiceError && (e.status === 429 || e.status >= 500 || e.status === 404)))) {
+      if (
+        publicHost.current &&
+        (e instanceof TypeError ||
+          (e as Error).name === "TimeoutError" ||
+          (e instanceof ServiceError &&
+            (e.status === 429 || e.status >= 500 || e.status === 404)))
+      ) {
         sessionStorage.removeItem("session");
         location.replace(offlineEntry);
         return;
       }
-      error((e as Error).name==="TimeoutError"?"The server took too long. Refresh your session before retrying.":(e as Error).message);
+      error(
+        (e as Error).name === "TimeoutError"
+          ? "The server took too long. Refresh your session before retrying."
+          : (e as Error).message,
+      );
     } finally {
       loading(false);
     }
@@ -225,7 +334,13 @@ function App() {
         </div>
         <span className="sep">/</span> <span>Python workspace</span>
         <i>
-          {s ? (s.mode==="free" ? "Live AI Mode" : "Offline Demo Mode") : (mode==="free" ? "Live AI Mode" : "Offline Demo Mode")}
+          {s
+            ? s.mode === "free"
+              ? "Live AI Mode"
+              : "Offline Demo Mode"
+            : mode === "free"
+              ? "Live AI Mode"
+              : "Offline Demo Mode"}
         </i>
       </header>
       <nav aria-label="Session progress">
@@ -253,7 +368,11 @@ function App() {
           >
             Dismiss & refresh
           </button>
-          {!publicDemo && <a href="https://xiao-wwww.github.io/minddebugger/">Open Offline Demo Mode ↗</a>}
+          {!publicDemo && (
+            <a href="https://xiao-wwww.github.io/minddebugger/">
+              Open Offline Demo Mode ↗
+            </a>
+          )}
         </div>
       )}
       <main>
@@ -306,8 +425,18 @@ function App() {
           {!s ? (
             <>
               <h1>Debug your thinking.</h1>
-              <p className="lede">Two learners can give the same wrong answer for different reasons. Predict a few Python outputs; MindDebugger picks the next experiment to tell those rules apart.</p>
-              {liveEntry && <p><a className="live-entry" href={liveEntry} rel="noreferrer">Enter Live AI Mode →</a></p>}
+              <p className="lede">
+                Two learners can give the same wrong answer for different
+                reasons. Predict a few Python outputs; MindDebugger picks the
+                next experiment to tell those rules apart.
+              </p>
+              {liveEntry && (
+                <p>
+                  <a className="live-entry" href={liveEntry} rel="noreferrer">
+                    Enter Live AI Mode →
+                  </a>
+                </p>
+              )}
               <div className="sheet">
                 <h2>
                   {mode === "demo"
@@ -329,7 +458,15 @@ function App() {
                       onChange={(e) => describe(e.target.value)}
                       placeholder="When two names refer to the same list, I think…"
                     />
-                    <button onClick={()=>describe("I think reassigning b after b = a also changes a.")}>Use an example rule</button>
+                    <button
+                      onClick={() =>
+                        describe(
+                          "I think reassigning b after b = a also changes a.",
+                        )
+                      }
+                    >
+                      Use an example rule
+                    </button>
                   </>
                 ) : (
                   <p>
@@ -358,11 +495,16 @@ function App() {
                   <p>
                     Public simulation runs in your browser using the same Python
                     diagnosis engine and recorded CPython execution traces.
-                    {new URLSearchParams(location.search).has("offline") && " The live service is unavailable. Start a fresh offline session here."}
+                    {new URLSearchParams(location.search).has("offline") &&
+                      " The live service is unavailable. Start a fresh offline session here."}
                   </p>
                 )}
-                <button className="primary" disabled={busy || (mode==="free" && !desc.trim())} onClick={begin}>
-                  {busy?"Preparing experiments…":"Start session →"}
+                <button
+                  className="primary"
+                  disabled={busy || (mode === "free" && !desc.trim())}
+                  onClick={begin}
+                >
+                  {busy ? "Preparing experiments…" : "Start session →"}
                 </button>
               </div>
             </>
@@ -426,7 +568,16 @@ function App() {
                       <pre>{witness.actual.stdout}</pre>
                     </div>
                   </div>
-                  <div className="rule-diff"><div><label>Rule supported by your answers</label><p>{s.rule}</p></div><div><label>Corrected Python rule</label><p>{s.patch}</p></div></div>
+                  <div className="rule-diff">
+                    <div>
+                      <label>Rule supported by your answers</label>
+                      <p>{s.rule}</p>
+                    </div>
+                    <div>
+                      <label>Corrected Python rule</label>
+                      <p>{s.patch}</p>
+                    </div>
+                  </div>
                   {s.explanation && <p>{s.explanation}</p>}
                 </>
               )}
@@ -512,8 +663,10 @@ function App() {
               </p>
               <h3>Execution</h3>
               <p>
-                Programs run in a restricted CPython worker. Object identities
-                become visible after diagnosis.
+                {publicDemo
+                  ? "This browser replays traces recorded by CPython."
+                  : "Programs run in a restricted CPython worker."}{" "}
+                Object identities become visible after diagnosis.
               </p>
             </>
           ) : (
@@ -533,35 +686,66 @@ function App() {
               {s.posterior && (
                 <>
                   <h3>Model-conditioned belief</h3>
-                  {Object.entries(s.posterior).map(([m, p]) => (
-                    <div className="belief" key={m}>
-                      <span>{m}</span>
-                      <meter value={p} min={0} max={1} />
-                      <small>{(p * 100).toFixed(1)}%</small>
-                    </div>
-                  ))}
+                  {Object.entries(s.posterior)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([m, p], index) => {
+                      const previous = s.events?.at(-1)?.before[m];
+                      const delta =
+                        previous === undefined
+                          ? undefined
+                          : (p - previous) * 100;
+                      return (
+                        <div
+                          className={
+                            "hypothesis" + (index === 0 ? " leading" : "")
+                          }
+                          key={m}
+                        >
+                          <small>
+                            {m} · {s.hypothesis_names?.[m] || "Candidate rule"}
+                          </small>
+                          <div className="belief">
+                            <meter
+                              aria-label={m + " probability"}
+                              value={p}
+                              min={0}
+                              max={1}
+                            />
+                            <b>{(p * 100).toFixed(1)}%</b>
+                            {delta !== undefined && Math.abs(delta) >= 0.05 && (
+                              <small title="Percentage-point change after the latest answer">
+                                {delta > 0 ? "+" : ""}
+                                {delta.toFixed(1)} pp
+                              </small>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </>
               )}
               {trace && stage !== 3 && (
                 <>
                   <h3>Object trace</h3>
-              <p>Step {step+1} of {witness!.actual.trace.length} · after line {trace.line}</p>
-                  {Object.entries(trace.bindings).map(([k, v]) => (
-                    <pre className={"binding "+(JSON.stringify(witness!.actual.trace[step-1]?.bindings[k])!==JSON.stringify(v)?"changed":"")} key={k}>
-                      <b>{k}</b> → {v?.ref ?? "None"}
-                    </pre>
-                  ))}
-                  {Object.entries(trace.objects).map(([k, v]) => (
-                    <pre className="heap" key={k}>
-                      {k} = [
-                      {v
-                        .map((x) => (typeof x === "number" ? x : "→" + x.ref))
-                        .join(", ")}
-                      ]
-                    </pre>
-                  ))}
+                  <p>
+                    Step {step + 1} of {witness!.actual.trace.length} · after
+                    line {trace.line}
+                  </p>
+                  <ObjectGraph
+                    current={trace}
+                    previous={witness!.actual.trace[step - 1]}
+                  />
                   <div className="controls">
-                    <button aria-pressed={playing} onClick={()=>{if(step+1===witness!.actual.trace.length)stepTo(0);play(!playing);}}>{playing?"Pause":"Play trace"}</button>
+                    <button
+                      aria-pressed={playing}
+                      onClick={() => {
+                        if (step + 1 === witness!.actual.trace.length)
+                          stepTo(0);
+                        play(!playing);
+                      }}
+                    >
+                      {playing ? "Pause" : "Play trace"}
+                    </button>
                     <button
                       disabled={step === 0}
                       onClick={() => stepTo(step - 1)}
