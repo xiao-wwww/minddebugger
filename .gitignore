@@ -11,3 +11,4 @@ __pycache__/
 *.sqlite*
 /MINDDEBUGGER_MASTER_SPEC.md
 /api key.txt
+.ruff_cache/

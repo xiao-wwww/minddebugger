@@ -1,4 +1,5 @@
 """Closed template-slot DSL v1. All statement tuples originate in this module."""
+
 import ast
 import copy
 import hashlib
@@ -23,6 +24,9 @@ PROGRAMS = {
     "transfer_slice": "flat a;slice b a;append a;print b;print a",
     "transfer_nested_slice": "nested a;slice b a;inner a;print b;print a",
     "transfer_order": "nested a;alias b a;inner a;fresh a;print b;print a",
+    "transfer_slice_order": "nested a;slice b a;inner b;append a;print b;print a",
+    "transfer_assign_order": "nested a;alias b a;replace a;inner b;print a;print b",
+    "transfer_assign_slice": "nested a;alias b a;slice c b;inner c;append b;print a;print b;print c",
     "transfer_mixed": "nested a;alias b a;slice c b;inner c;fresh b;append a;print a;print b;print c",
 }
 DIAGNOSTIC = tuple(k for k in PROGRAMS if not k.startswith("transfer_"))
@@ -42,20 +46,52 @@ MUTATION = tuple(k for k in MUTATION_PROGRAMS if not k.startswith("transfer_"))
 PROGRAMS.update(MUTATION_PROGRAMS)
 TRANSFER = tuple(k for k in PROGRAMS if k.startswith("transfer_"))
 RULES = {
-    "H00": ("Python bindings", "Names refer to objects. Assignment binds a name. A full list slice creates a new outer list."),
-    "AS01": ("Recursive copy on assignment", "Assigning an existing list binds the new name to that same list, including its nested objects."),
-    "AS02": ("Outer copy on assignment", "Name-to-name assignment shares the outer list. Appending through either name changes that list."),
-    "AL01": ("Permanently linked names", "Rebinding changes only the assigned name. Other names keep their existing bindings."),
-    "AL02": ("Slice shares the outer list", "A full slice creates a new outer list. Adding or replacing its elements leaves the original outer list intact."),
-    "AL03": ("Slice copies nested lists recursively", "A full slice shares references to the nested lists. Mutating a shared nested object is visible through both outer lists."),
+    "H00": (
+        "Python bindings",
+        "Names refer to objects. Assignment binds a name. A full list slice creates a new outer list.",
+    ),
+    "AS01": (
+        "Recursive copy on assignment",
+        "Assigning an existing list binds the new name to that same list, including its nested objects.",
+    ),
+    "AS02": (
+        "Outer copy on assignment",
+        "Name-to-name assignment shares the outer list. Appending through either name changes that list.",
+    ),
+    "AL01": (
+        "Permanently linked names",
+        "Rebinding changes only the assigned name. Other names keep their existing bindings.",
+    ),
+    "AL02": (
+        "Slice shares the outer list",
+        "A full slice creates a new outer list. Adding or replacing its elements leaves the original outer list intact.",
+    ),
+    "AL03": (
+        "Slice copies nested lists recursively",
+        "A full slice shares references to the nested lists. Mutating a shared nested object is visible through both outer lists.",
+    ),
 }
 MODELS = tuple(RULES)
-RULES.update({
-    "MU01": ("Append returns the same list", "Append changes the list and returns None."),
-    "MU02": ("Append returns an appended copy", "Append mutates its receiver in place and returns None."),
-    "MU03": ("Concatenation changes the left list", "List addition creates a new outer list. The left operand retains its contents."),
-})
-SCOPES = {"assignment_aliasing": MODELS, "list_mutation": ("H00","MU01","MU02","MU03")}
+RULES.update(
+    {
+        "MU01": (
+            "Append returns the same list",
+            "Append changes the list and returns None.",
+        ),
+        "MU02": (
+            "Append returns an appended copy",
+            "Append mutates its receiver in place and returns None.",
+        ),
+        "MU03": (
+            "Concatenation changes the left list",
+            "List addition creates a new outer list. The left operand retains its contents.",
+        ),
+    }
+)
+SCOPES = {
+    "assignment_aliasing": MODELS,
+    "list_mutation": ("H00", "MU01", "MU02", "MU03"),
+}
 POOLS = {"assignment_aliasing": DIAGNOSTIC, "list_mutation": MUTATION}
 
 
@@ -76,7 +112,9 @@ def experiment(family, seed=1):
 
 
 def identifier(spec):
-    return hashlib.sha256(json.dumps(validate(spec), sort_keys=True).encode()).hexdigest()[:20]
+    return hashlib.sha256(
+        json.dumps(validate(spec), sort_keys=True).encode()
+    ).hexdigest()[:20]
 
 
 def operations(spec):
@@ -88,27 +126,41 @@ def compile_program(spec):
     n = spec["seed"]
     for op, target, *args in operations(spec):
         if op in ("flat", "nested", "fresh"):
-            value = {"flat": [n], "nested": [[n]], "fresh": [n+2]}[op]
+            value = {"flat": [n], "nested": [[n]], "fresh": [n + 2]}[op]
             line = f"{target} = {value!r}"
         elif op in ("alias", "slice"):
             line = f"{target} = {args[0]}" + ("[:]" if op == "slice" else "")
         elif op in ("append", "inner"):
             name = target + ("[0]" if op == "inner" else "")
-            line = f"{name}.append({n+1})"
+            line = f"{name}.append({n + 1})"
         elif op == "replace":
-            line = f"{target}[0] = [{n+2}]"
+            line = f"{target}[0] = [{n + 2}]"
         elif op == "returned":
-            line = f"{target} = {args[0]}.append({n+1})"
+            line = f"{target} = {args[0]}.append({n + 1})"
         elif op == "plus":
-            line = f"{target} = {args[0]} + [{n+2}]"
+            line = f"{target} = {args[0]} + [{n + 2}]"
         elif op == "print":
             line = f"print({target})"
         else:
             raise ValueError("Unknown statement")
         lines.append(line)
     source = "\n".join(lines)
-    allowed = (ast.Module, ast.Assign, ast.Expr, ast.Name, ast.Constant, ast.Call,
-               ast.Attribute, ast.Subscript, ast.Slice, ast.List, ast.Store, ast.Load, ast.BinOp, ast.Add)
+    allowed = (
+        ast.Module,
+        ast.Assign,
+        ast.Expr,
+        ast.Name,
+        ast.Constant,
+        ast.Call,
+        ast.Attribute,
+        ast.Subscript,
+        ast.Slice,
+        ast.List,
+        ast.Store,
+        ast.Load,
+        ast.BinOp,
+        ast.Add,
+    )
     for node in ast.walk(ast.parse(source)):
         if type(node) not in allowed:
             raise ValueError("Unsupported syntax")
@@ -143,29 +195,29 @@ def predict(spec, model):
                 if model == "AL03":
                     value = copy.deepcopy(source)
             else:
-                value = {"flat": [n], "nested": [[n]], "fresh": [n+2]}[op]
+                value = {"flat": [n], "nested": [[n]], "fresh": [n + 2]}[op]
             for member in groups.get(name, {name}):
                 names[member] = value
         elif op == "replace":
-            names[name][0] = [n+2]
+            names[name][0] = [n + 2]
         elif op == "plus":
             source = names[rest[0]]
             if model == "MU03":
-                source.append(n+2)
+                source.append(n + 2)
                 names[name] = source
             else:
-                names[name] = source + [n+2]
+                names[name] = source + [n + 2]
         elif op == "returned":
             source = names[rest[0]]
             if model == "MU02":
-                names[name] = source + [n+1]
+                names[name] = source + [n + 1]
             else:
-                source.append(n+1)
+                source.append(n + 1)
                 names[name] = source if model == "MU01" else None
         elif op == "print":
             output.append(str(names[name]))
         else:
             target = names[name][0] if op == "inner" else names[name]
             if model != "MU02":
-                target.append(n+1)
+                target.append(n + 1)
     return "\n".join(output)

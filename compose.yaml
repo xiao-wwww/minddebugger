@@ -16,6 +16,12 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GLOBAL_REQUEST_LIMIT: ${GLOBAL_REQUEST_LIMIT:-0}
       SESSION_REQUEST_LIMIT: ${SESSION_REQUEST_LIMIT:-3}
+      OPENAI_TIMEOUT_SECONDS: ${OPENAI_TIMEOUT_SECONDS:-40}
+      WORKER_TIMEOUT_SECONDS: ${WORKER_TIMEOUT_SECONDS:-3}
+      WORKER_MEMORY_MB: ${WORKER_MEMORY_MB:-100}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-20}
+      RETENTION_HOURS: ${RETENTION_HOURS:-24}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)"]
       interval: 20s

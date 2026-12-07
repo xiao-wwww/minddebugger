@@ -1,0 +1,8 @@
+# Limitations
+
+- The registered family assumes one principal deviation per learner. All 100 mixed recursive-copy scenarios in the paired evaluation were classified as a single misconception. The first questions fit one part of the learner's rule well enough to stop early.
+- The supported scope covers H00 and eight engineered deviations. Integer mutation under +=, parameter binding, global/local scope, arbitrary Python, partial slices and recursion are outside this release. The diagnosis bank has 16 structural families, with separate transfer families. Generated seeds vary literals within those structures.
+- A rule that differs from Python only on partial slices yields the same answers as H00 throughout the full-slice pool. A unique result remains conditional on the chosen scope. The reported posterior is an engineering belief under a specified likelihood model.
+- Verification records performance on three immediate exercises. There was no longitudinal study, independent human validation or psychometric calibration. The thresholds were carried from the approved baseline. Statistical intervals describe the synthetic cohort, not real learners.
+- The live evaluation is small and English-only. Mapping free prose can misinterpret intent. The explanation operation selects verified facts and a restatement question from constrained options; its emphasis can still be unhelpful. The valid live samples do not establish a general generation-success rate.
+- Public hosting supports a browser-local demonstration. Full live AI and on-demand worker execution are available in the self-hosted service. GitHub Pages cannot run FastAPI or safely hold a server key.

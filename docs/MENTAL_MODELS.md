@@ -11,7 +11,7 @@ All six candidates interpret the same ordered statement tuples. The domain is bo
 | AL02 | A full slice returns the original list | slice_outer | A full slice creates a new outer list. |
 | AL03 | A full slice duplicates the whole nested structure | slice_inner | Nested objects remain shared. |
 
-Run the pairwise witness check and hand-derived fixtures with `python -m unittest discover -s backend/tests`. Integer variation within a family counts once. Mixed rules may be indistinguishable from one supported rule. Function arguments, scope and the mutability module remain outside this slice.
+Run the pairwise witness check and hand-derived fixtures with `python -m unittest discover -s backend/tests`. Integer variation within a family counts once. Mixed rules may be indistinguishable from one supported rule. The list mutation extension below has its own candidate set. Function arguments and scope remain outside this release.
 
 ## List mutation extension
 

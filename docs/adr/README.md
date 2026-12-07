@@ -1,4 +1,6 @@
-﻿The following register consolidates the owner's sequential decisions and final bulk approval. It is the normative product decision baseline; detailed requirements above specify the implementation. The final owner amendments supersede earlier suggestions about AI provider choice and bilingual input.
+# Approved architecture decisions
+
+The following register consolidates the owner's sequential decisions and final bulk approval. It is the normative product decision baseline; detailed requirements above specify the implementation. The final owner amendments supersede earlier suggestions about AI provider choice and bilingual input.
 
 | ADR | Decision | Approved resolution |
 |---|---|---|
