@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!backend/
+!backend/*.py
+!backend/requirements.lock
+!frontend/
+!frontend/package*.json
+!frontend/tsconfig.json
+!frontend/index.html
+!frontend/src/
+!frontend/src/**

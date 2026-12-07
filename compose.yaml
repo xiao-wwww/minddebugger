@@ -1,0 +1,25 @@
+services:
+  workspace:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    mem_limit: 512m
+    tmpfs: ["/tmp"]
+    volumes: ["data:/data"]
+    environment:
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.2-sol}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GLOBAL_REQUEST_LIMIT: ${GLOBAL_REQUEST_LIMIT:-0}
+      SESSION_REQUEST_LIMIT: ${SESSION_REQUEST_LIMIT:-3}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+volumes:
+  data:
