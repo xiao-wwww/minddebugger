@@ -45,7 +45,11 @@ def admit(family, seed=1):
     if run.returncode:
         raise RuntimeError("Restricted worker unavailable")
     actual = json.loads(run.stdout)
-    models = SCOPES["list_mutation"] if family in MUTATION_PROGRAMS else MODELS
+    models = (
+        SCOPES["list_mutation"]
+        if family in MUTATION_PROGRAMS or family.startswith("v2/list_mutation/")
+        else MODELS
+    )
     predictions = {m: predict(spec, m) for m in models}
     if predictions["H00"] != actual["stdout"]:
         raise ValueError("Interpreter disagreement")

@@ -49,5 +49,5 @@ class ProviderContracts(unittest.TestCase):
         )
         s["llm"].append({})
         with patch.object(provider, "call", return_value=response):
-            provider.generate(s, "test")
+            provider.generate_slots(s, "test")
         self.assertEqual(s["llm"][-1], {"raw": 2, "valid": 1, "useful": 1})

@@ -28,3 +28,6 @@ The public API exposes POST/GET/DELETE /api/session, POST /api/action and GET /a
 ## Related work
 
 Python Tutor provides step-by-step execution visualization. SMoL Tutor and the associated work on misinterpreters study executable accounts of learners' language-behavior misconceptions. MindDebugger combines a scoped hypothesis library, real traces, constrained OpenAI operations, active choice of experiments and transfer checks in one workspace. [Python Tutor](https://pythontutor.com/) · [SMoL paper](https://doi.org/10.1145/3649823)
+# Competition branch additions
+
+The v2 experimental-program representation encodes list shape, binding, ordered operations and observed names. Its compiler emits the same bounded statements as the fixed DSL. The worker returns the actual output and object trace. Admission compares equality partitions across the eligible rules, so renaming outputs alone cannot add a question. The session controller can select an admitted program using its existing expected-information-gain policy. The legacy deterministic bank and Bayesian stopping rule remain available. The independent challenge selector lives in the benchmark package. Its calibration gate failed. [Study and production decision](BENCHMARK.md)

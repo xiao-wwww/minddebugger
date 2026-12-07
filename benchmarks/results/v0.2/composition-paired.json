@@ -1,0 +1,14 @@
+{
+  "fixed": {
+    "n": 5000,
+    "correct": 4454,
+    "unique": 4728,
+    "mean_questions": 2.5854
+  },
+  "augmented": {
+    "n": 5000,
+    "correct": 4593,
+    "unique": 4844,
+    "mean_questions": 2.514
+  }
+}

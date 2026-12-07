@@ -11,7 +11,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .engine import admit, information
 from . import public_budget
-from .program import POOLS, RULES, validate
+from .program import (
+    POOLS,
+    PROGRAMS,
+    READS,
+    RULES,
+    STEPS,
+    composed_program,
+    partition,
+    validate,
+)
 
 
 class Strict(BaseModel):
@@ -142,7 +151,7 @@ def understand(s, description):
     )
 
 
-def generate(s, description):
+def generate_slots(s, description):
     from . import session
 
     result = call(
@@ -174,6 +183,97 @@ def generate(s, description):
         s["pool"][item.family] = item.seed
         s.setdefault("generated", {})[item.family] = q["id"]
     s["llm"][-1].update(counts)
+    session.advance(s)
+    return result
+
+
+class Plan(Strict):
+    shape: Literal["flat", "nested"]
+    binding: Literal["alias", "slice", "plus"]
+    changes: list[
+        Literal[
+            "append_a",
+            "append_b",
+            "inner_a",
+            "inner_b",
+            "replace_a",
+            "replace_b",
+            "rebind_a",
+            "rebind_b",
+            "return_a",
+            "return_b",
+            "plus_a",
+            "plus_b",
+        ]
+    ] = Field(min_length=1, max_length=2)
+    read: Literal["a", "b", "c", "ab", "ba", "ac", "bc"]
+
+
+class Plans(Strict):
+    proposals: list[Plan] = Field(min_length=1, max_length=3)
+
+
+def generate(s, description):
+    from . import session
+
+    scope = s["scope"]
+    result = call(
+        s,
+        "compose_v2",
+        Plans,
+        "Design up to three short Python prediction experiments with different operation sequences. Start with a flat or nested list a. Bind b from a, apply one or two ordered changes, then print the named observations. For assignment_aliasing use alias or slice and omit return/plus changes; for list_mutation use alias or plus. inner requires a nested first item. A return or plus change binds c. Seek new structures and distinct partitions of the listed hypotheses. Avoid existing and reserved programs.",
+        {
+            "description": description,
+            "scope": scope,
+            "rules": [RULES[m][0] for m in s["prior"]],
+            "bank": [PROGRAMS[f] for f in POOLS[scope]],
+            "changes": STEPS,
+            "observations": READS,
+        },
+    )
+    structures = set(PROGRAMS.values())
+    diagnostics = [admit(f, n) for f, n in s["pool"].items()]
+    patterns = {partition(q["predictions"]) for q in diagnostics}
+    details = []
+    for plan in result.proposals:
+        family = "/".join(
+            ["v2", scope, plan.shape, plan.binding, *plan.changes, plan.read]
+        )
+        item = {
+            "plan": plan.model_dump(),
+            "valid": False,
+            "novel": False,
+            "admitted": False,
+        }
+        details.append(item)
+        try:
+            structure = composed_program(family)
+            q = admit(family, 1)
+        except (ValueError, RuntimeError, TypeError, IndexError):
+            item["reason"] = "invalid_or_execution_failure"
+            continue
+        ig = information(s["prior"], q)
+        sig = partition(q["predictions"])
+        item.update(
+            valid=True,
+            novel=structure not in structures,
+            gain=ig,
+            new_partition=sig not in patterns,
+        )
+        structures.add(structure)
+        if not item["novel"] or ig <= 1e-12 or sig in patterns:
+            item["reason"] = "redundant_or_uninformative"
+            continue
+        s["pool"][family] = 1
+        s.setdefault("generated", {})[family] = q["id"]
+        patterns.add(sig)
+        item.update(admitted=True, id=q["id"])
+    s["generation_review"] = details
+    s["llm"][-1].update(
+        raw=len(details),
+        valid=sum(d["valid"] for d in details),
+        useful=sum(d["admitted"] for d in details),
+    )
     session.advance(s)
     return result
 

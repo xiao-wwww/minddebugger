@@ -98,7 +98,11 @@ def health():
 
     with database():
         admit("outer")
-    return {"ready": True, "live_configured": provider.enabled(), "public_live": os.getenv("PUBLIC_LIVE_MODE")=="1"}
+    return {
+        "ready": True,
+        "live_configured": provider.enabled(),
+        "public_live": os.getenv("PUBLIC_LIVE_MODE") == "1",
+    }
 
 
 @app.post("/api/session")

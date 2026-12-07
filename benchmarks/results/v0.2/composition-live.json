@@ -1,0 +1,473 @@
+[
+  {
+    "input": "I think a full slice duplicates even the lists inside the original list.",
+    "expected_scope": "assignment_aliasing",
+    "scripted_rule": "AL03",
+    "fixed": {
+      "families": 10,
+      "max_gain": 1.6595890706946306,
+      "mean_gain": 0.6166178132146767,
+      "first_question": {
+        "version": 1,
+        "family": "slice_chain",
+        "seed": 1
+      }
+    },
+    "interpretation": {
+      "scope": "assignment_aliasing",
+      "restatement": "You think taking a full slice of a list also copies the lists nested inside it."
+    },
+    "slots": {
+      "proposals": [
+        {
+          "family": "slice_inner",
+          "seed": 17
+        },
+        {
+          "family": "slice_outer",
+          "seed": 29
+        },
+        {
+          "family": "chain",
+          "seed": 43
+        }
+      ]
+    },
+    "slot_bank": {
+      "families": 10,
+      "max_gain": 1.6595890706946306,
+      "mean_gain": 0.6166178132146767,
+      "first_question": {
+        "version": 1,
+        "family": "slice_chain",
+        "seed": 1
+      }
+    },
+    "slot_receipts": [
+      {
+        "operation": "generate",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 298,
+        "output_tokens": 39,
+        "latency_ms": 2295,
+        "raw": 3,
+        "valid": 3,
+        "useful": 3
+      }
+    ],
+    "proposals": [
+      {
+        "plan": {
+          "shape": "nested",
+          "binding": "slice",
+          "changes": [
+            "inner_b",
+            "append_a"
+          ],
+          "read": "ab"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": true,
+        "gain": 0.8562537888236144,
+        "new_partition": true,
+        "id": "e8d98c5c0e3beedbd2c6"
+      },
+      {
+        "plan": {
+          "shape": "nested",
+          "binding": "alias",
+          "changes": [
+            "inner_a",
+            "append_b"
+          ],
+          "read": "ab"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": false,
+        "gain": 0.8562537888236137,
+        "new_partition": false,
+        "reason": "redundant_or_uninformative"
+      },
+      {
+        "plan": {
+          "shape": "flat",
+          "binding": "alias",
+          "changes": [
+            "rebind_a",
+            "append_a"
+          ],
+          "read": "ba"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": false,
+        "gain": 0.4065532332549071,
+        "new_partition": false,
+        "reason": "redundant_or_uninformative"
+      }
+    ],
+    "augmented": {
+      "families": 11,
+      "max_gain": 1.6595890706946306,
+      "mean_gain": 0.6384029019063983,
+      "first_question": {
+        "version": 1,
+        "family": "slice_chain",
+        "seed": 1
+      }
+    },
+    "decision": "CONFIRMED",
+    "witness": "a = [[1]]\nb = a[:]\nb[0].append(2)\na.append(2)\nprint(a)\nprint(b)",
+    "repair": "Compare your prediction with the trace. A full slice shares nested objects with its source. Which lists are shared here?",
+    "receipts": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 169,
+        "output_tokens": 36,
+        "latency_ms": 4599
+      },
+      {
+        "operation": "compose_v2",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 755,
+        "output_tokens": 131,
+        "latency_ms": 3212,
+        "raw": 3,
+        "valid": 3,
+        "useful": 1
+      },
+      {
+        "operation": "explain",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 784,
+        "output_tokens": 35,
+        "latency_ms": 1935
+      }
+    ]
+  },
+  {
+    "input": "I think append returns the list that it just modified.",
+    "expected_scope": "list_mutation",
+    "scripted_rule": "MU01",
+    "fixed": {
+      "families": 6,
+      "max_gain": 1.049187823849314,
+      "mean_gain": 0.8109155974359203,
+      "first_question": {
+        "version": 1,
+        "family": "append_state",
+        "seed": 1
+      }
+    },
+    "interpretation": {
+      "scope": "list_mutation",
+      "restatement": "You think append returns the list it just modified."
+    },
+    "slots": {
+      "proposals": [
+        {
+          "family": "append_value",
+          "seed": 17
+        },
+        {
+          "family": "append_alias",
+          "seed": 43
+        },
+        {
+          "family": "plus_state",
+          "seed": 71
+        }
+      ]
+    },
+    "slot_bank": {
+      "families": 6,
+      "max_gain": 1.049187823849314,
+      "mean_gain": 0.8109155974359203,
+      "first_question": {
+        "version": 1,
+        "family": "append_state",
+        "seed": 1
+      }
+    },
+    "slot_receipts": [
+      {
+        "operation": "generate",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 266,
+        "output_tokens": 40,
+        "latency_ms": 2155,
+        "raw": 3,
+        "valid": 3,
+        "useful": 3
+      }
+    ],
+    "proposals": [
+      {
+        "plan": {
+          "shape": "flat",
+          "binding": "alias",
+          "changes": [
+            "return_b",
+            "append_a"
+          ],
+          "read": "bc"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": false,
+        "gain": 1.049187823849314,
+        "new_partition": false,
+        "reason": "redundant_or_uninformative"
+      },
+      {
+        "plan": {
+          "shape": "flat",
+          "binding": "alias",
+          "changes": [
+            "plus_b",
+            "append_a"
+          ],
+          "read": "ac"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": false,
+        "gain": 1.049187823849314,
+        "new_partition": false,
+        "reason": "redundant_or_uninformative"
+      },
+      {
+        "plan": {
+          "shape": "nested",
+          "binding": "plus",
+          "changes": [
+            "inner_a",
+            "return_a"
+          ],
+          "read": "bc"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": true,
+        "gain": 1.4496653379073887,
+        "new_partition": true,
+        "id": "89ee17e2b850eb5c23c8"
+      }
+    ],
+    "augmented": {
+      "families": 7,
+      "max_gain": 1.4496653379073887,
+      "mean_gain": 0.9021655603604158,
+      "first_question": {
+        "version": 2,
+        "family": "v2/list_mutation/nested/plus/inner_a/return_a/bc",
+        "seed": 1
+      }
+    },
+    "decision": "CONFIRMED",
+    "witness": "a = [1]\nb = a.append(2)\nprint(a)\nprint(b)",
+    "repair": "Step through the trace until the first output. Appending changes the list that receives the call. Which operation changes the existing list?",
+    "receipts": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 166,
+        "output_tokens": 29,
+        "latency_ms": 2471
+      },
+      {
+        "operation": "compose_v2",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 664,
+        "output_tokens": 130,
+        "latency_ms": 3065,
+        "raw": 3,
+        "valid": 3,
+        "useful": 1
+      },
+      {
+        "operation": "explain",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 457,
+        "output_tokens": 34,
+        "latency_ms": 1949
+      }
+    ]
+  },
+  {
+    "input": "I think binding a second name copies the outer list but shares its contents.",
+    "expected_scope": "assignment_aliasing",
+    "scripted_rule": "AS02",
+    "fixed": {
+      "families": 10,
+      "max_gain": 1.6595890706946306,
+      "mean_gain": 0.6166178132146767,
+      "first_question": {
+        "version": 1,
+        "family": "slice_chain",
+        "seed": 1
+      }
+    },
+    "interpretation": {
+      "scope": "assignment_aliasing",
+      "restatement": "You\u2019re asking whether binding a second name to a list copies the outer list while sharing its contents."
+    },
+    "slots": {
+      "proposals": [
+        {
+          "family": "chain",
+          "seed": 17
+        },
+        {
+          "family": "rebind",
+          "seed": 41
+        },
+        {
+          "family": "slice_chain",
+          "seed": 73
+        }
+      ]
+    },
+    "slot_bank": {
+      "families": 10,
+      "max_gain": 1.6595890706946306,
+      "mean_gain": 0.6166178132146767,
+      "first_question": {
+        "version": 1,
+        "family": "slice_chain",
+        "seed": 73
+      }
+    },
+    "slot_receipts": [
+      {
+        "operation": "generate",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 299,
+        "output_tokens": 39,
+        "latency_ms": 2192,
+        "raw": 3,
+        "valid": 3,
+        "useful": 3
+      }
+    ],
+    "proposals": [
+      {
+        "plan": {
+          "shape": "nested",
+          "binding": "alias",
+          "changes": [
+            "inner_a",
+            "append_b"
+          ],
+          "read": "ab"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": false,
+        "gain": 0.8562537888236137,
+        "new_partition": false,
+        "reason": "redundant_or_uninformative"
+      },
+      {
+        "plan": {
+          "shape": "flat",
+          "binding": "alias",
+          "changes": [
+            "rebind_b",
+            "append_a"
+          ],
+          "read": "ba"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": false,
+        "gain": 0.4065532332549071,
+        "new_partition": false,
+        "reason": "redundant_or_uninformative"
+      },
+      {
+        "plan": {
+          "shape": "nested",
+          "binding": "slice",
+          "changes": [
+            "inner_b",
+            "append_a"
+          ],
+          "read": "ab"
+        },
+        "valid": true,
+        "novel": true,
+        "admitted": true,
+        "gain": 0.8562537888236144,
+        "new_partition": true,
+        "id": "e8d98c5c0e3beedbd2c6"
+      }
+    ],
+    "augmented": {
+      "families": 11,
+      "max_gain": 1.6595890706946306,
+      "mean_gain": 0.6384029019063983,
+      "first_question": {
+        "version": 1,
+        "family": "slice_chain",
+        "seed": 1
+      }
+    },
+    "decision": "CONFIRMED",
+    "witness": "a = [[1]]\nb = a\nc = b\nc[0].append(2)\nb.append(2)\nprint(a)",
+    "repair": "Step through the trace until the first output. A new assignment changes the name on the left. Which lists are shared here?",
+    "receipts": [
+      {
+        "operation": "understand",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 170,
+        "output_tokens": 39,
+        "latency_ms": 2299
+      },
+      {
+        "operation": "compose_v2",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 756,
+        "output_tokens": 131,
+        "latency_ms": 3289,
+        "raw": 3,
+        "valid": 3,
+        "useful": 1
+      },
+      {
+        "operation": "explain",
+        "model": "gpt-6.2-sol",
+        "prompt_version": "1",
+        "status": "ok",
+        "input_tokens": 714,
+        "output_tokens": 42,
+        "latency_ms": 1954
+      }
+    ]
+  }
+]

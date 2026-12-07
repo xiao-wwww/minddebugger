@@ -94,13 +94,83 @@ SCOPES = {
 }
 POOLS = {"assignment_aliasing": DIAGNOSTIC, "list_mutation": MUTATION}
 
+# Closed operation vocabulary for compositional proposals. Serialized family
+# IDs carry the plan so a fresh worker can validate it without mutable state.
+STEPS = {
+    "append_a": "append a",
+    "append_b": "append b",
+    "inner_a": "inner a",
+    "inner_b": "inner b",
+    "replace_a": "replace a",
+    "replace_b": "replace b",
+    "rebind_a": "fresh a",
+    "rebind_b": "fresh b",
+    "return_a": "returned c a",
+    "return_b": "returned c b",
+    "plus_a": "plus c a",
+    "plus_b": "plus c b",
+}
+READS = {
+    "a": "print a",
+    "b": "print b",
+    "c": "print c",
+    "ab": "print a;print b",
+    "ba": "print b;print a",
+    "ac": "print a;print c",
+    "bc": "print b;print c",
+}
+
+
+def composed_program(family):
+    fields = family.split("/")
+    if len(fields) not in (6, 7) or fields[0] != "v2":
+        raise ValueError("Invalid experiment plan")
+    _, scope, shape, binding, *tail = fields
+    changes, read = tail[:-1], tail[-1]
+    allowed = {
+        "assignment_aliasing": ("alias", "slice"),
+        "list_mutation": ("alias", "plus"),
+    }
+    if (
+        scope not in allowed
+        or shape not in ("flat", "nested")
+        or binding not in allowed[scope]
+        or read not in READS
+    ):
+        raise ValueError("Unsupported plan slots")
+    if any(k not in STEPS for k in changes):
+        raise ValueError("Unsupported change")
+    if scope == "assignment_aliasing" and any(
+        k.startswith(("return_", "plus_")) for k in changes
+    ):
+        raise ValueError("Operation outside concept scope")
+    if "c" in read and not any(k.startswith(("return_", "plus_")) for k in changes):
+        raise ValueError("Observation uses an unbound name")
+    return ";".join(
+        [shape + " a", binding + " b a", *(STEPS[k] for k in changes), READS[read]]
+    )
+
+
+def partition(predictions):
+    """Outcome equality groups, invariant to printed literal values."""
+    return tuple(
+        sorted(
+            tuple(sorted(m for m, v in predictions.items() if v == out))
+            for out in set(predictions.values())
+        )
+    )
+
 
 def validate(spec):
     if type(spec) is not dict or set(spec) != {"version", "family", "seed"}:
         raise ValueError("Expected version, family and seed")
-    if type(spec["version"]) is not int or spec["version"] != 1:
+    if type(spec["version"]) is not int or spec["version"] not in (1, 2):
         raise ValueError("Unsupported DSL version")
-    if type(spec["family"]) is not str or spec["family"] not in PROGRAMS:
+    if type(spec["family"]) is not str or len(spec["family"]) > 120:
+        raise ValueError("Invalid family")
+    if spec["version"] == 2:
+        composed_program(spec["family"])
+    elif spec["family"] not in PROGRAMS:
         raise ValueError("Unsupported template family")
     if type(spec["seed"]) is not int or not 1 <= spec["seed"] <= 90:
         raise ValueError("Seed outside integer bounds")
@@ -108,7 +178,13 @@ def validate(spec):
 
 
 def experiment(family, seed=1):
-    return validate(dict(version=1, family=family, seed=seed))
+    return validate(
+        dict(
+            version=2 if isinstance(family, str) and family.startswith("v2/") else 1,
+            family=family,
+            seed=seed,
+        )
+    )
 
 
 def identifier(spec):
@@ -118,7 +194,9 @@ def identifier(spec):
 
 
 def operations(spec):
-    return [line.split() for line in PROGRAMS[validate(spec)["family"]].split(";")]
+    family = validate(spec)["family"]
+    text = composed_program(family) if spec["version"] == 2 else PROGRAMS[family]
+    return [line.split() for line in text.split(";")]
 
 
 def compile_program(spec):

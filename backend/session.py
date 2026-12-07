@@ -159,7 +159,9 @@ def answer(s, question_id, value, simulate=False):
             alphabet=alphabet(q, before),
             likelihood_noise=0.10,
             phase_before="DIAGNOSING",
-            provenance="llm_template_instantiated"
+            provenance="llm_composed"
+            if q["spec"]["version"] == 2
+            else "llm_template_instantiated"
             if q["id"] in s.get("generated", {}).values()
             else "curated",
             selection="Maximum expected information gain; ties use source length then content ID.",
@@ -256,7 +258,9 @@ def view(s):
     if s["current"]:
         q = getq(s["current"])
         origin = (
-            "OpenAI template instance"
+            "OpenAI composed experiment"
+            if q["spec"]["version"] == 2
+            else "OpenAI template instance"
             if q["id"] in s.get("generated", {}).values()
             else "Curated library"
         )
