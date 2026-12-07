@@ -3,6 +3,12 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 import { demoRequest } from "./demo";
 const publicDemo = import.meta.env.VITE_CURATED_DEMO === "1";
+const offlineEntry = "https://xiao-wwww.github.io/minddebugger/?offline=1";
+const liveOrigin = import.meta.env.VITE_PUBLIC_LIVE_ORIGIN as string | undefined;
+
+class ServiceError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
 
 type Step = {
   line: number;
@@ -65,11 +71,11 @@ async function request(path: string, method: string, body?: unknown) {
     signal: AbortSignal.timeout(100000),
   });
   if (!r.ok) {
-    const err = await r.json();
-    throw new Error(
+    const err = await r.json().catch(() => ({}));
+    throw new ServiceError(
       typeof err.detail === "string"
         ? err.detail
-        : "Request could not be completed.",
+        : "Request could not be completed.", r.status,
     );
   }
   return r.json();
@@ -110,9 +116,29 @@ function App() {
     [step, stepTo] = useState(0),
     [rule, write] = useState(""),
     [playing, play] = useState(false);
+  const [liveEntry, setLiveEntry] = useState("");
+  const publicHost = React.useRef(!publicDemo && location.hostname.endsWith(".onrender.com"));
   React.useEffect(() => {
-    if (!publicDemo && !sessionStorage.getItem("session"))
-      request("health","GET").then(h=>{if(h.live_configured && h.public_live)setMode("free")}).catch(()=>{});
+    if (publicDemo) {
+      if (!liveOrigin || new URLSearchParams(location.search).has("offline")) return;
+      let origin: URL;
+      try { origin = new URL(liveOrigin); } catch { return; }
+      if (origin.protocol !== "https:" || origin.username || origin.password) return;
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 4000);
+      fetch(origin.origin + "/api/health", {signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer"})
+        .then(r=>r.ok?r.json():null)
+        .then(h=>{if(h?.ready && h.public_live && h.live_configured)setLiveEntry(origin.origin);})
+        .catch(()=>{}).finally(()=>window.clearTimeout(timer));
+      return ()=>{window.clearTimeout(timer);controller.abort()};
+    }
+    request("health","GET").then(h=>{
+      publicHost.current = h.public_live;
+      if (h.public_live && !sessionStorage.getItem("session")) {
+        if (h.live_configured) setMode("free");
+        else location.replace(offlineEntry);
+      }
+    }).catch(()=>{if(publicHost.current)location.replace(offlineEntry)});
   }, []);
   React.useEffect(() => {
     if(!playing) return;
@@ -125,7 +151,12 @@ function App() {
     if (sessionStorage.getItem("session"))
       request("session", "GET")
         .then(set)
-        .catch((e) => error(e.message));
+        .catch((e) => {
+          if(publicHost.current && (e instanceof TypeError || e.status===404 || e.status>=500)){
+            sessionStorage.removeItem("session");
+            location.replace(offlineEntry);
+          } else error(e.message);
+        });
   }, []);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
@@ -134,6 +165,12 @@ function App() {
     try {
       await fn();
     } catch (e) {
+      if (publicHost.current && (e instanceof TypeError || (e as Error).name === "TimeoutError"
+          || (e instanceof ServiceError && (e.status === 429 || e.status >= 500 || e.status === 404)))) {
+        sessionStorage.removeItem("session");
+        location.replace(offlineEntry);
+        return;
+      }
       error((e as Error).name==="TimeoutError"?"The server took too long. Refresh your session before retrying.":(e as Error).message);
     } finally {
       loading(false);
@@ -270,6 +307,7 @@ function App() {
             <>
               <h1>Debug your thinking.</h1>
               <p className="lede">Two learners can give the same wrong answer for different reasons. Predict a few Python outputs; MindDebugger picks the next experiment to tell those rules apart.</p>
+              {liveEntry && <p><a className="live-entry" href={liveEntry} rel="noreferrer">Enter Live AI Mode →</a></p>}
               <div className="sheet">
                 <h2>
                   {mode === "demo"
@@ -319,8 +357,8 @@ function App() {
                 {publicDemo && (
                   <p>
                     Public simulation runs in your browser using the same Python
-                    diagnosis engine and recorded CPython execution traces. Live
-                    AI is available in the self-hosted edition.
+                    diagnosis engine and recorded CPython execution traces.
+                    {new URLSearchParams(location.search).has("offline") && " The live service is unavailable. Start a fresh offline session here."}
                   </p>
                 )}
                 <button className="primary" disabled={busy || (mode==="free" && !desc.trim())} onClick={begin}>

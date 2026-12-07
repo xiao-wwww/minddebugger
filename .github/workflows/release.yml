@@ -6,6 +6,24 @@ on:
 permissions:
   contents: read
 jobs:
+  public-ledger:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: budget_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.10"}
+      - run: pip install -r backend/requirements.lock
+      - run: python -m unittest discover -s tests -p test_public_budget.py -v
+        env:
+          TEST_PUBLIC_LEDGER_URL: postgresql://postgres@127.0.0.1:5432/budget_test
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -28,6 +46,8 @@ jobs:
       - run: DEMO_URL=http://localhost:8000 PYTHONPATH=. python tests/browser_flow.py
       - run: docker compose down
       - run: npm ci --prefix frontend && VITE_CURATED_DEMO=1 npm --prefix frontend run build -- --base=./
+        env:
+          VITE_PUBLIC_LIVE_ORIGIN: ${{ vars.PUBLIC_LIVE_ORIGIN }}
       - run: python -m deploy.build_demo
       - name: Exercise static simulation
         run: |
@@ -38,7 +58,7 @@ jobs:
         with: {path: frontend/dist}
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: verify
+    needs: [verify, public-ledger]
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import provider, session
+from . import provider, public_budget, session
 
 app = FastAPI(title="MindDebugger", docs_url=None, redoc_url=None)
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,7 +100,9 @@ def health():
         admit("outer")
     return {
         "ready": True,
-        "live_configured": provider.enabled(),
+        "live_configured": provider.enabled() and (
+            os.getenv("PUBLIC_LIVE_MODE") != "1" or public_budget.available()
+        ),
         "public_live": os.getenv("PUBLIC_LIVE_MODE") == "1",
     }
 
@@ -116,7 +118,7 @@ def start(data: Start):
             interpretation = provider.understand(s, data.description)
         except ValueError:
             raise HTTPException(
-                422,
+                503 if os.getenv("PUBLIC_LIVE_MODE") == "1" else 422,
                 "Live interpretation is unavailable. Choose Guided diagnosis to continue with the curated library.",
             )
         if interpretation.scope in ("unsupported", "clarify"):

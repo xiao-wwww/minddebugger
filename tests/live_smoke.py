@@ -13,7 +13,8 @@ try:
     assert mapped.scope == "assignment_aliasing"
     generated = provider.generate(s, description)
     record["generate"] = generated.model_dump()
-    assert s.get("generated")
+    record["admission"] = s["generation_review"]
+    assert len(record["admission"]) == len(generated.proposals)
     while s["phase"] == "DIAGNOSING":
         q = session.getq(s["current"])
         session.answer(s, q["id"], q["predictions"]["AL01"])
@@ -24,5 +25,7 @@ try:
     record["witness"] = s["witness"]
 finally:
     record["operations"] = s["llm"]
-    Path("docs/evidence/live.json").write_text(json.dumps(record, indent=2) + "\n")
+    Path("docs/evidence/v0.2/live-smoke.json").write_text(
+        json.dumps(record, indent=2) + "\n"
+    )
     print(json.dumps(s["llm"], indent=2))
