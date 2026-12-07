@@ -121,7 +121,8 @@ def view(s):
                budget=8, tests=s["tests"], ai=s["llm"])
     if s["current"]:
         q = getq(s["current"])
-        out["question"] = dict(id=q["id"],source=q["source"],choices=choices(q,s))
+        origin="OpenAI template instance" if q["id"] in s.get("generated",{}).values() else "Curated library"
+        out["question"] = dict(id=q["id"],source=q["source"],choices=choices(q,s),origin=origin)
         if s["phase"] == "DIAGNOSING":
             out["gain"] = s["gain"]
     if s["phase"] != "DIAGNOSING":

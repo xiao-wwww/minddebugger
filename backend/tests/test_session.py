@@ -8,7 +8,7 @@ class Sessions(unittest.TestCase):
         s=session.create("guided")
         public=session.view(s)
         self.assertFalse({"model","posterior","witness","fit"} & public.keys())
-        self.assertEqual(set(public["question"]),{"id","choices","source"})
+        self.assertEqual(set(public["question"]),{"id","choices","source","origin"})
         with self.assertRaises(ValueError):
             session.answer(s,"stale",SKIP)
         with self.assertRaises(ValueError):

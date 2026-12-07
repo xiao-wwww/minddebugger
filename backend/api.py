@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import session
+from . import provider, session
 
 app = FastAPI(title="MindDebugger", docs_url=None, redoc_url=None)
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,10 +77,23 @@ def health():
 
 @app.post("/api/session")
 def start(data:Start):
-    if data.mode=="free":
-        raise HTTPException(422,"English interpretation requires live AI. Choose Guided diagnosis to use the curated library.")
     token=secrets.token_urlsafe(32)
     s=session.create(data.mode)
+    if data.mode=="free":
+        try:
+            interpretation=provider.understand(s,data.description)
+        except ValueError:
+            raise HTTPException(422,"Live interpretation is unavailable. Choose Guided diagnosis to continue with the curated library.")
+        if interpretation.scope!="assignment_aliasing":
+            raise HTTPException(422,"Describe a specific Python list assignment, rebinding or slice, or choose Guided diagnosis.")
+        s["provider"]="OpenAI interpretation · curated library"
+        s["interpretation"]=interpretation.restatement
+        try:
+            provider.generate(s,data.description)
+            if s.get("generated"):
+                s["provider"]="OpenAI + validated library"
+        except ValueError:
+            pass
     with database() as db:
         if db.execute("SELECT count(*) FROM sessions").fetchone()[0]>=500:
             raise HTTPException(429,"The session limit has been reached.")
@@ -111,6 +124,11 @@ def action(data:Action,x_session:str=Header(default="")):
         try:
             if data.kind in ("simulate","answer"):
                 session.answer(s,data.question,data.value,data.kind=="simulate")
+                if s["phase"]=="REPAIRING" and s["mode"]=="free":
+                    try:
+                        provider.explain(s)
+                    except ValueError:
+                        s["provider"] += " · curated repair"
             elif data.kind=="repair":
                 session.repair(s,data.value)
             else:

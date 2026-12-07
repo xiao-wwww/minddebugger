@@ -1,0 +1,67 @@
+{
+  "input": "After b = a, I think assigning a new list to b changes a too.",
+  "understand": {
+    "scope": "assignment_aliasing",
+    "restatement": "You think that after `b = a`, assigning a new list to `b` also changes `a`."
+  },
+  "generate": {
+    "proposals": [
+      {
+        "family": "rebind",
+        "seed": 17
+      },
+      {
+        "family": "inner",
+        "seed": 43
+      },
+      {
+        "family": "slice_chain",
+        "seed": 68
+      }
+    ]
+  },
+  "synthetic_rule": "AL01",
+  "explain": {
+    "evidence_focus": "observed_prediction",
+    "emphasis": "binding",
+    "restatement_prompt": "What changes when a name is rebound?"
+  },
+  "rendered_repair": "Compare your prediction with the trace. A new assignment changes the name on the left. What changes when a name is rebound?",
+  "witness": {
+    "version": 1,
+    "family": "rebind",
+    "seed": 17
+  },
+  "operations": [
+    {
+      "operation": "understand",
+      "model": "gpt-6.2-sol",
+      "prompt_version": "1",
+      "status": "ok",
+      "input_tokens": 165,
+      "output_tokens": 42,
+      "latency_ms": 4868
+    },
+    {
+      "operation": "generate",
+      "model": "gpt-6.2-sol",
+      "prompt_version": "1",
+      "status": "ok",
+      "input_tokens": 301,
+      "output_tokens": 39,
+      "latency_ms": 2422,
+      "raw": 3,
+      "valid": 3,
+      "useful": 3
+    },
+    {
+      "operation": "explain",
+      "model": "gpt-6.2-sol",
+      "prompt_version": "1",
+      "status": "ok",
+      "input_tokens": 462,
+      "output_tokens": 35,
+      "latency_ms": 2131
+    }
+  ]
+}
