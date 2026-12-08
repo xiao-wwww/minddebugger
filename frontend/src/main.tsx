@@ -862,7 +862,7 @@ function App() {
       <footer>
         <span>{busy ? "Working…" : s?.phase.toLowerCase() || "Ready"}</span>
         <a href="https://xiao-wwww.github.io/minddebugger/walkthrough.webm">
-          Watch live AI walkthrough ↗
+          Watch v0.2.0 Live AI recording ↗
         </a>
         <a href="https://github.com/xiao-wwww/minddebugger/blob/main/docs/BENCHMARK.md">
           Synthetic benchmark ↗

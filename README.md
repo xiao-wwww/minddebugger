@@ -1,12 +1,12 @@
-# MindDebugger
+# MindDebugger v0.2.1
 
 **An AI-powered human mental model debugger for Python.** Predict a program’s output, inspect the rule that best fits your answers, and test a targeted correction on fresh programs.
 
-[Open MindDebugger](https://xiao-wwww.github.io/minddebugger/) · [Live AI Mode](https://minddebugger-live.onrender.com) · [Watch the public live session](docs/evidence/v0.2/live-walkthrough.webm)
+[Open MindDebugger](https://xiao-wwww.github.io/minddebugger/) · [Live AI Mode](https://minddebugger-live.onrender.com) · [Watch the archived v0.2.0 Live AI session](docs/evidence/v0.2/live-walkthrough.webm)
 
-![Repair workspace showing the linked-name prediction, actual Python output, posterior and object trace](docs/evidence/v0.2/repair-1440.png)
+![Archived v0.2.0 repair workspace showing the linked-name prediction, actual Python output, posterior and object trace](docs/evidence/v0.2/repair-1440.png)
 
-On the Pages entry, choose **Enter Live AI Mode** to describe your rule in English. The hosted debugger proposes experiments, shows what changed in Python’s object graph, and checks your correction on three fresh programs. **Start session** runs the browser-local demo, including while the live service is waking or its budget is exhausted. [v0.2.1 candidate comparison](docs/V0.2.0-V0.2.1.md) · [Public acceptance evidence](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
+On the Pages entry, choose **Enter Live AI Mode** to describe your rule in English. The hosted debugger proposes experiments, shows what changed in Python’s object graph, and checks your correction on three fresh programs. **Start session** runs the browser-local demo, including while the live service is waking or its budget is exhausted. In v0.2.1, OpenAI interprets the learner’s description and proposes experiments. The repair uses the diagnosed model’s Python rule and the observed output. The v0.2.0 video includes a third provider call for the repair. [Release notes](docs/RELEASE-v0.2.1.md) · [Version comparison](docs/V0.2.0-V0.2.1.md) · [Public acceptance evidence](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
 
 ## Try a session
 

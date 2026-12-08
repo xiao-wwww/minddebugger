@@ -1,6 +1,6 @@
 # Public live operator controls
 
-## Hosted acceptance on December 8, 2026
+## Archived v0.2.0 hosted acceptance on December 8, 2026
 
 A fresh Chromium context opened the public Render service without credentials. The scripted learner described linked-name rebinding in English, answered one fixed experiment and one OpenAI-composed experiment, inspected the repair and completed all three fresh transfer exercises. The recorder verified the three successful provider operations and deleted the session. The public host was on `b74039b6b36fe6ce2d728bbcb0c292ede049ea9e` for the session. [Hosted browser receipt](evidence/v0.2/live-browser.json) · [Video](evidence/v0.2/live-walkthrough.webm)
 
@@ -12,7 +12,7 @@ For future audits, inspect the private `PUBLIC_LEDGER_AUDIT` startup logs or run
 
 The visitor allocation is USD 5 of existing promotional credit, with an application ceiling of USD 3. The remaining USD 2 is a buffer. The public process cannot reserve a fourth dollar. Reserve the credit for this deployment, check that it remains valid through judging, disable automatic recharge and keep the Render workspace free of payment methods. If a provider requires a card, a paid plan, or extra funding, stop at that screen. The native session store stays SQLite. On Render a sleeping instance loses its local sessions. A separate free PostgreSQL database holds only budget and reservation data; a restart cannot replenish it. Free Postgres expires after 30 days. [Render Free](https://render.com/docs/free) · [OpenAI prepaid billing](https://help.openai.com/en/articles/8264644)
 
-The candidate Blueprint specifies the stable main branch and manual deployments. Its web-service name, database binding, region and public hostname identify the existing installation. The operator-managed GLOBAL_REQUEST_LIMIT is excluded from Blueprint value synchronization. An absent value disables the provider. The v0.2.1 branch runs verification only. Promotion requires the owner's separate decision. For an upgrade, retain the existing service, environment and PostgreSQL instance and leave ledger setup disabled.
+The v0.2.1 Blueprint specifies the stable main branch and manual deployments. Its web-service name, database binding, region and public hostname identify the existing installation. The operator-managed GLOBAL_REQUEST_LIMIT is excluded from Blueprint value synchronization. An absent value disables the provider. The hardening branch runs verification only. Pages deploys from main after its build and ledger jobs pass. For an upgrade, retain the existing service, environment and PostgreSQL instance and leave ledger setup disabled.
 
 The Pages build uses the configured PUBLIC_LIVE_ORIGIN or the published HTTPS origin. Its manual link and offline start are available immediately. Health probes have 4, 15 and 45 second deadlines with bounded retry delays. Explicit offline entry suppresses automatic probes. Temporary 429 responses retain the native session capability. A sleeping Render instance can lose local SQLite sessions.
 
