@@ -39,6 +39,8 @@ def dispatch(path, method, body, stored):
                 )
             elif kind == "repair":
                 session.repair(state, body["value"])
+            elif kind == "retry":
+                session.retry(state)
             elif kind == "stop":
                 session.stop(state)
             elif kind == "restart":

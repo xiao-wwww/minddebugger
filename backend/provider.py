@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+import subprocess
 import time
 from pathlib import Path
 from typing import Literal
@@ -39,16 +40,6 @@ class Proposal(Strict):
 
 class Generation(Strict):
     proposals: list[Proposal] = Field(min_length=1, max_length=3)
-
-
-class Explanation(Strict):
-    evidence_focus: Literal["observed_prediction", "interpreter_output"]
-    emphasis: Literal["binding", "mutation", "shallow_copy"]
-    restatement_prompt: Literal[
-        "What changes when a name is rebound?",
-        "Which lists are shared here?",
-        "Which operation changes the existing list?",
-    ]
 
 
 def enabled():
@@ -106,6 +97,7 @@ def call(s, operation, schema, instructions, data):
                     [instructions, payload, format_spec], ensure_ascii=True
                 ).encode()
             ),
+            audience=s.get("audience"),
         )
     else:
         reserve()
@@ -249,11 +241,11 @@ def generate(s, description):
         try:
             structure = composed_program(family)
             q = admit(family, 1)
-        except (ValueError, RuntimeError, TypeError, IndexError):
+            ig = information(s["prior"], q)
+            sig = partition(q["predictions"])
+        except (ValueError, RuntimeError, TypeError, LookupError, AttributeError, OSError, subprocess.TimeoutExpired):
             item["reason"] = "invalid_or_execution_failure"
             continue
-        ig = information(s["prior"], q)
-        sig = partition(q["predictions"])
         item.update(
             valid=True,
             novel=structure not in structures,
@@ -275,35 +267,4 @@ def generate(s, description):
         useful=sum(d["admitted"] for d in details),
     )
     session.advance(s)
-    return result
-
-
-def explain(s):
-    from .session import getq
-
-    w = getq(s["witness"])
-    result = call(
-        s,
-        "explain",
-        Explanation,
-        "Compose a targeted repair by selecting the evidence focus, emphasis and restatement question that best fit this learner's observed mismatch. The service renders your selections with verified interpreter facts.",
-        {
-            "hypothesis": RULES[s["model"]][0],
-            "correct_rule": RULES[s["model"]][1],
-            "source": w["source"],
-            "actual": w["actual"],
-            "observed": [e["answer"] for e in s["events"] if e["id"] == w["id"]],
-        },
-    )
-    fact = {
-        "binding": "A new assignment changes the name on the left.",
-        "mutation": "Appending changes the list that receives the call.",
-        "shallow_copy": "A full slice shares nested objects with its source.",
-    }[result.emphasis]
-    focus = (
-        "Compare your prediction with the trace."
-        if result.evidence_focus == "observed_prediction"
-        else "Step through the trace until the first output."
-    )
-    s["explanation"] = " ".join((focus, fact, result.restatement_prompt))
     return result

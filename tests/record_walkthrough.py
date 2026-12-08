@@ -27,8 +27,8 @@ def caption(page, text, ms):
 def main():
     live = os.getenv("RECORD_LIVE") == "1"
     started_at = datetime.now(timezone.utc).isoformat()
-    dest = Path("docs/evidence/v0.2")
-    dest.mkdir(exist_ok=True)
+    dest = Path(".local/recordings/v0.2.1")
+    dest.mkdir(parents=True, exist_ok=True)
     mode = "live" if live else "offline"
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE"))
@@ -149,7 +149,6 @@ def main():
             assert [(r["operation"], r["status"]) for r in last["ai"]] == [
                 ("understand", "ok"),
                 ("compose_v2", "ok"),
-                ("explain", "ok"),
             ]
         else:
             assert not last["ai"]

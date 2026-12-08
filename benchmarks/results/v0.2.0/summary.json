@@ -1,0 +1,152 @@
+{
+  "known": {
+    "adaptive": {
+      "n": 5000,
+      "decided": 4769,
+      "correct": 4484,
+      "wrong": 285,
+      "accuracy": 0.8968,
+      "coverage": 0.9538,
+      "conditional": 0.9402390438247012,
+      "mean_questions": 2.5668,
+      "median_questions": 2.0,
+      "entropy_drop": 2.068834236138023
+    },
+    "random": {
+      "n": 5000,
+      "decided": 4516,
+      "correct": 4175,
+      "wrong": 341,
+      "accuracy": 0.835,
+      "coverage": 0.9032,
+      "conditional": 0.9244906997342781,
+      "mean_questions": 4.1178,
+      "median_questions": 4.0,
+      "entropy_drop": 1.9483367103898255
+    },
+    "fixed": {
+      "n": 5000,
+      "decided": 4022,
+      "correct": 3718,
+      "wrong": 304,
+      "accuracy": 0.7436,
+      "coverage": 0.8044,
+      "conditional": 0.9244157135753357,
+      "mean_questions": 4.9304,
+      "median_questions": 4.0,
+      "entropy_drop": 1.8958235098934089
+    },
+    "no_fit": {
+      "n": 5000,
+      "decided": 4779,
+      "correct": 4493,
+      "wrong": 286,
+      "accuracy": 0.8986,
+      "coverage": 0.9558,
+      "conditional": 0.9401548441096463,
+      "mean_questions": 2.6022,
+      "median_questions": 2.0,
+      "entropy_drop": 2.078233236992623
+    },
+    "elimination": {
+      "n": 5000,
+      "decided": 1639,
+      "correct": 1505,
+      "wrong": 134,
+      "accuracy": 0.301,
+      "coverage": 0.3278,
+      "conditional": 0.9182428309945089,
+      "mean_questions": 1.3582,
+      "median_questions": 1.0,
+      "entropy_drop": 2.2397350929212996
+    }
+  },
+  "outside": {
+    "adaptive/MIXED": {
+      "CONFIRMED": 100
+    },
+    "random/MIXED": {
+      "CONFIRMED": 100
+    },
+    "fixed/MIXED": {
+      "CONFIRMED": 100
+    },
+    "no_fit/MIXED": {
+      "CONFIRMED": 100
+    },
+    "elimination/MIXED": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "adaptive/UNKNOWN": {
+      "UNKNOWN": 100
+    },
+    "random/UNKNOWN": {
+      "UNKNOWN": 100
+    },
+    "fixed/UNKNOWN": {
+      "UNKNOWN": 100
+    },
+    "no_fit/UNKNOWN": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "elimination/UNKNOWN": {
+      "UNKNOWN": 100
+    },
+    "adaptive/EQUIVALENT": {
+      "CORRECT": 100
+    },
+    "random/EQUIVALENT": {
+      "CORRECT": 89,
+      "INSUFFICIENT_EVIDENCE": 11
+    },
+    "fixed/EQUIVALENT": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "no_fit/EQUIVALENT": {
+      "CORRECT": 100
+    },
+    "elimination/EQUIVALENT": {
+      "CORRECT": 100
+    },
+    "adaptive/GUESS": {
+      "UNKNOWN": 32,
+      "CONFIRMED": 66,
+      "INSUFFICIENT_EVIDENCE": 2
+    },
+    "random/GUESS": {
+      "UNKNOWN": 50,
+      "CONFIRMED": 47,
+      "INSUFFICIENT_EVIDENCE": 3
+    },
+    "fixed/GUESS": {
+      "UNKNOWN": 63,
+      "INSUFFICIENT_EVIDENCE": 8,
+      "CONFIRMED": 29
+    },
+    "no_fit/GUESS": {
+      "INSUFFICIENT_EVIDENCE": 27,
+      "CONFIRMED": 73
+    },
+    "elimination/GUESS": {
+      "UNKNOWN": 21,
+      "INSUFFICIENT_EVIDENCE": 66,
+      "CONFIRMED": 11,
+      "CORRECT": 2
+    },
+    "adaptive/SKIP": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "random/SKIP": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "fixed/SKIP": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "no_fit/SKIP": {
+      "INSUFFICIENT_EVIDENCE": 100
+    },
+    "elimination/SKIP": {
+      "INSUFFICIENT_EVIDENCE": 100
+    }
+  }
+}

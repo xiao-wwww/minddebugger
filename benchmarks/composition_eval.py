@@ -19,7 +19,7 @@ def bank(s):
 
 def main():
     rows = []
-    dest = Path("benchmarks/results/v0.2/composition-live.json")
+    dest = Path(".local/composition-live.json")
     for text, scope, rule in (
         (
             "I think a full slice duplicates even the lists inside the original list.",
@@ -56,9 +56,8 @@ def main():
             # learner accuracy. The large offline benchmark has a separate oracle.
             row["decision"] = s["result"]
             if s["phase"] == "REPAIRING":
-                provider.explain(s)
                 row["witness"] = session.getq(s["witness"])["source"]
-                row["repair"] = s["explanation"]
+                row["repair"] = session.view(s)["explanation"]
         except ValueError as exc:
             row["failure"] = str(exc)
         finally:

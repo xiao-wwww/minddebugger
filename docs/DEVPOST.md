@@ -16,13 +16,13 @@ Try typing “After b = a, I believe reassigning b changes a too” in Live AI M
 
 ## How it works
 
-GPT-6.2 Sol interprets an English description, proposes a bounded sequence of Python operations and selects repair facts grounded in the learner's actual mismatch. The service compiles each proposal through its allowlisted DSL, runs it in a restricted CPython worker, and admits a generated experiment when its outcomes separate registered rules in a new way. The next question maximizes expected information gain. Bayesian updates and a mismatch check can lead to a supported rule, correct-in-scope result or abstention. FastAPI, SQLite, React and TypeScript implement the native workspace. Pyodide runs the Python controller in the public curated simulation.
+GPT-6.2 Sol interprets an English description, proposes a bounded sequence of Python operations. In the v0.2.1 candidate, the repair uses the model-specific Python rule and the actual witness output. The service compiles each proposal through its allowlisted DSL, runs it in a restricted CPython worker, and admits a generated experiment when its outcomes separate registered rules in a new way. The next question maximizes expected information gain. Bayesian updates and a mismatch check can lead to a supported rule, correct-in-scope result or abstention. FastAPI, SQLite, React and TypeScript implement the native workspace. Pyodide runs the Python controller in the public curated simulation.
 
 [Representative AI inputs and outputs](evidence/live.json) · [Architecture and related work](ARCHITECTURE.md) · [AI disclosure](AI_USAGE.md)
 
 ## What we tested and learned
 
-Across 5,000 in-family synthetic scenarios the adaptive method identified the correct rule 4,484 times, averaging 2.57 questions. Random selection solved 4,175 on the same cohort and averaged 4.12. A separate 500 scenarios exercised guessing, skips, out-of-family and mixed behavior. These results describe an engineered simulation. A concrete failure occurred in all 100 mixed recursive-copy trials: the selected questions supported only one component before stopping. Human studies and better mixed-rule evidence are future work.
+Across 5,000 in-family synthetic scenarios the adaptive method identified the correct rule 4,484 times, averaging 2.57 questions. Random selection solved 4,175 on the same cohort and averaged 4.12. A separate 500 scenarios exercised guessing, skips, out-of-family and mixed behavior. These results describe an engineered simulation. A concrete failure occurred in all 100 mixed recursive-copy trials: the selected questions supported only one component before stopping. The corrected hard-elimination comparison recovered 3,821/5,000 after allowing a fresh confirmation question. The adaptive method assigned a misconception to 96/1,000 synthetic correct-rule learners and abstained on 81. Human learning outcomes remain unmeasured.
 
 [Evaluation, raw data and uncertainty](BENCHMARK.md) · [Scope and limitations](LIMITATIONS.md)
 

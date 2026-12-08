@@ -24,7 +24,10 @@ def restrict(memory_mb=100):
         resource.setrlimit(kind, (limit, limit))
     lib = ctypes.CDLL("libseccomp.so.2")
     ptr = ctypes.c_void_p
+    lib.seccomp_init.argtypes = [ctypes.c_uint32]
     lib.seccomp_init.restype = ptr
+    lib.seccomp_release.argtypes = [ptr]
+    lib.seccomp_release.restype = None
     lib.seccomp_rule_add.argtypes = [ptr, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
     lib.seccomp_load.argtypes = [ptr]
     lib.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
@@ -33,12 +36,15 @@ def restrict(memory_mb=100):
         raise RuntimeError("Filter unavailable")
     # No open, sockets, process creation, ptrace or exec. Only inherited pipes
     # and memory already present in this interpreter are needed after lockdown.
-    for name in "write close brk mmap munmap mremap mprotect futex rt_sigaction rt_sigprocmask rt_sigreturn sigaltstack exit exit_group".split():
-        nr = lib.seccomp_syscall_resolve_name(name.encode())
-        if nr < 0 or lib.seccomp_rule_add(ctx, 0x7FFF0000, nr, 0):
-            raise RuntimeError("Filter setup failed")
-    if lib.seccomp_load(ctx):
-        raise RuntimeError("Filter installation failed")
+    try:
+        for name in "write close brk mmap munmap mremap mprotect futex rt_sigaction rt_sigprocmask rt_sigreturn sigaltstack exit exit_group".split():
+            nr = lib.seccomp_syscall_resolve_name(name.encode())
+            if nr < 0 or lib.seccomp_rule_add(ctx, 0x7FFF0000, nr, 0):
+                raise RuntimeError("Filter setup failed")
+        if lib.seccomp_load(ctx):
+            raise RuntimeError("Filter installation failed")
+    finally:
+        lib.seccomp_release(ctx)
 
 
 def execute(spec, memory_mb=100):
@@ -57,7 +63,9 @@ def execute(spec, memory_mb=100):
             index = len(objects)
             objects.append(value)
         key = f"list-{index + 1}"
-        graph[key] = [snapshot(item, graph) for item in value]
+        if key not in graph:
+            graph[key] = []
+            graph[key].extend(snapshot(item, graph) for item in value)
         return {"ref": key}
 
     env = {"__builtins__": {}, "print": lambda v: outputs.append(str(v))}

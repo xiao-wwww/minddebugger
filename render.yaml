@@ -3,7 +3,7 @@ services:
     name: minddebugger-live
     runtime: docker
     dockerCommand: python -m backend.render_start
-    branch: dev/competition-enhancement
+    branch: main
     region: oregon
     plan: free
     autoDeployTrigger: "off"
@@ -18,7 +18,7 @@ services:
           name: minddebugger-budget
           property: connectionString
       - key: GLOBAL_REQUEST_LIMIT
-        value: "0"
+        sync: false
       - key: SESSION_REQUEST_LIMIT
         value: "3"
       - key: LIVE_CALLS_PER_MINUTE

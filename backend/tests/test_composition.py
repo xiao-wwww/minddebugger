@@ -20,5 +20,13 @@ class Composition(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 experiment(bad)
-        with self.assertRaises(RuntimeError):
-            admit("v2/assignment_aliasing/flat/alias/inner_b/a")
+        for plan in (
+            "flat/alias/inner_b/a",
+            "nested/alias/rebind_a/inner_a/a",
+            "nested/alias/rebind_b/inner_a/a",
+            "nested/alias/rebind_a/inner_b/b",
+            "flat/alias/replace_a/inner_b/b",
+        ):
+            with self.subTest(plan=plan), self.assertRaises(ValueError):
+                experiment("v2/assignment_aliasing/" + plan)
+        experiment("v2/assignment_aliasing/flat/alias/replace_a/inner_a/a")

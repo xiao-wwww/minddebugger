@@ -25,6 +25,22 @@ def check_native(browser, url):
     expect(page).to_have_url(offline)
     page.close()
     print("PASS native budget failure navigates to the offline entry")
+    page = browser.new_page()
+    page.add_init_script("sessionStorage.setItem('session','local-fixture')")
+    page.route("**/api/health", lambda r: r.fulfill(json={"ready":True,"public_live":True,"live_configured":True}))
+    page.route("**/api/session", lambda r: r.fulfill(json={
+        "id":"local","mode":"free","phase":"DIAGNOSING","provider":"OpenAI interpretation",
+        "revision":1,"created":"","attempt":1,"attempts":0,"count":0,"history":[],"tests":[],
+        "candidate_count":4,"uncertainty":2,"question":{"id":"q","source":"print(a)",
+        "choices":["[1]"],"origin":"Curated library"}
+    }))
+    page.route("**/api/action", lambda r: r.fulfill(status=429,json={"detail":"Temporarily limited."}))
+    page.goto(url)
+    page.get_by_role("button", name="[1]", exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("wait")
+    expect(page.get_by_role("heading", name="Predict the output")).to_be_visible()
+    assert page.evaluate("sessionStorage.getItem('session')") == "local-fixture"
+    page.close()
 
 
 def check_pages(browser, url):
@@ -40,7 +56,7 @@ def check_pages(browser, url):
             assert not (
                 {"authorization", "x-session", "cookie"} & set(route.request.headers)
             )
-            if state == "sleeping":
+            if state == "sleeping" and len(seen) == 1:
                 return
             if state == "unreachable":
                 route.abort()
@@ -56,16 +72,18 @@ def check_pages(browser, url):
         page.route(origin + "/api/health", respond)
         with page.expect_request(origin + "/api/health"):
             page.goto(url)
-        if state == "sleeping":
-            page.clock.fast_forward(5000)
         link = page.get_by_role("link", name="Enter Live AI Mode")
-        if state == "ready":
-            expect(link).to_have_attribute("href", origin)
-        else:
-            expect(link).to_have_count(0)
+        expect(link).to_have_attribute("href", origin)
         expect(page.get_by_role("button", name="Start session")).to_be_enabled()
         expect(page.get_by_text("Offline Demo Mode", exact=True)).to_be_visible()
-        assert seen == ["GET"]
+        if state == "sleeping":
+            page.clock.run_for(4100)
+            with page.expect_request(origin + "/api/health"):
+                page.clock.run_for(1600)
+            expect(page.get_by_role("status")).to_contain_text("ready")
+            assert seen == ["GET", "GET"]
+        else:
+            assert seen[0] == "GET"
         page.close()
         print("PASS Pages discovery:", state)
 

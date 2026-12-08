@@ -49,6 +49,19 @@ def play(scope, rule, noise, seed, policy, *, challenges=0, learner=None):
             method,
             seed if method == "random" else 0,
         )
+        # A point mass has no information gain, but another answer can still
+        # falsify its sole survivor. Use only observable predictions to pick it.
+        if policy == "elimination" and not selection and n < CFG["min_evidence"]:
+            survivors = [m for m, weight in p.items() if weight]
+            if len(survivors) == 1:
+                remaining = [admit(f) for f in POOLS[scope] if f not in seen]
+                leader = survivors[0]
+                def alternatives(q):
+                    return sum(v != q["predictions"][leader] for v in q["predictions"].values())
+                viable = [q for q in remaining if alternatives(q)]
+                if viable:
+                    q = min(viable, key=lambda q: (-alternatives(q), len(q["source"]), q["id"]))
+                    selection = q, 0.0
         status, model, _ = assess(
             p, mismatches, n, len(seen), not selection, policy != "no_fit"
         )
@@ -96,8 +109,6 @@ def play(scope, rule, noise, seed, policy, *, challenges=0, learner=None):
                 status, model = "UNKNOWN", None
                 break
             p = {m: float(m in survivors) / len(survivors) for m in p}
-            # A singleton needs a second independent confirmation. With zero gain
-            # on a point mass the common stopping rule may instead abstain.
         else:
             _, p = condition(p, pred, a, len(choices))
         if checking:

@@ -4,6 +4,7 @@ import ast
 import copy
 import hashlib
 import json
+from functools import lru_cache
 
 
 # Operations: literal, alias, slice, append (depth), replace first item, print.
@@ -121,6 +122,7 @@ READS = {
 }
 
 
+@lru_cache(maxsize=512)
 def composed_program(family):
     fields = family.split("/")
     if len(fields) not in (6, 7) or fields[0] != "v2":
@@ -146,9 +148,15 @@ def composed_program(family):
         raise ValueError("Operation outside concept scope")
     if "c" in read and not any(k.startswith(("return_", "plus_")) for k in changes):
         raise ValueError("Observation uses an unbound name")
-    return ";".join(
+    text = ";".join(
         [shape + " a", binding + " b a", *(STEPS[k] for k in changes), READS[read]]
     )
+    # Literal values never affect types. Check the same alias/rebind semantics
+    # used by prediction before admitting a plan to the restricted worker.
+    statements = [line.split() for line in text.split(";")]
+    for model in SCOPES[scope]:
+        _evaluate(statements, 1, model)
+    return text
 
 
 def partition(predictions):
@@ -252,9 +260,12 @@ def compile_program(spec):
 def predict(spec, model):
     if model not in RULES:
         raise ValueError("Unsupported model")
+    return _evaluate(operations(spec), spec["seed"], model)
+
+
+def _evaluate(statements, n, model):
     names, groups, output = {}, {}, []
-    n = spec["seed"]
-    for op, name, *rest in operations(spec):
+    for op, name, *rest in statements:
         if op in ("flat", "nested", "fresh", "alias", "slice"):
             if op == "alias":
                 source = rest[0]
@@ -296,6 +307,8 @@ def predict(spec, model):
             output.append(str(names[name]))
         else:
             target = names[name][0] if op == "inner" else names[name]
+            if not isinstance(target, list):
+                raise ValueError("Append requires a list in every applicable model")
             if model != "MU02":
                 target.append(n + 1)
     return "\n".join(output)

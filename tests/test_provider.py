@@ -4,6 +4,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from backend import provider, session
+from backend.program import SCOPES, RULES
+import subprocess
 
 
 class ProviderContracts(unittest.TestCase):
@@ -51,3 +53,36 @@ class ProviderContracts(unittest.TestCase):
         with patch.object(provider, "call", return_value=response):
             provider.generate_slots(s, "test")
         self.assertEqual(s["llm"][-1], {"raw": 2, "valid": 1, "useful": 1})
+
+    def test_composition_isolates_timeout_and_validates_each_plan(self):
+        s = session.create("free")
+        s["llm"].append({})
+        plans = provider.Plans(proposals=[
+            {"shape":"flat","binding":"alias","changes":["inner_b"],"read":"a"},
+            {"shape":"nested","binding":"alias","changes":["append_b"],"read":"a"},
+            {"shape":"nested","binding":"slice","changes":["inner_b","append_a"],"read":"ab"},
+        ])
+        admit = provider.admit
+        def admission(family, seed=1):
+            if family.endswith("/alias/append_b/a"):
+                raise subprocess.TimeoutExpired("worker", 3)
+            return admit(family, seed)
+        with patch.object(provider, "call", return_value=plans), patch.object(provider, "admit", side_effect=admission):
+            provider.generate(s, "An untrusted description cannot override the model or run source.")
+        self.assertEqual(s["llm"][-1], {"raw":3, "valid":1, "useful":1})
+        self.assertTrue(s["generation_review"][2]["admitted"])
+
+    def test_repair_facts_for_every_model_and_old_session(self):
+        for scope, models in SCOPES.items():
+            for model in models[1:]:
+                with self.subTest(model=model), patch.object(provider, "call", side_effect=AssertionError):
+                    s = session.create("free", scope=scope)
+                    while s["phase"] == "DIAGNOSING":
+                        q = session.getq(s["current"])
+                        session.answer(s, q["id"], q["predictions"][model])
+                    s["explanation"] = "obsolete emphasis"
+                    v = session.view(s)
+                    self.assertEqual(v["patch"], RULES[model][1])
+                    self.assertIn(v["witness"]["actual"]["stdout"], v["explanation"])
+                    self.assertNotIn("obsolete", v["explanation"])
+                    self.assertEqual(v["ai"], [])

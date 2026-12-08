@@ -16,4 +16,4 @@ RUN useradd -u 10001 -m app && mkdir /data && chown app /data
 ENV PYTHONDONTWRITEBYTECODE=1 MINDDEBUGGER_DB=/data/sessions.sqlite AI_LEDGER=/data/openai-budget.sqlite
 USER 10001
 EXPOSE 8000
-CMD ["python","-m","uvicorn","backend.api:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+CMD ["python","-m","uvicorn","backend.api:app","--host","0.0.0.0","--port","8000","--no-access-log","--no-proxy-headers"]

@@ -20,12 +20,11 @@ try:
         session.answer(s, q["id"], q["predictions"]["AL01"])
     record["synthetic_rule"] = s["model"]
     assert s["model"] == "AL01"
-    record["explain"] = provider.explain(s).model_dump()
-    record["rendered_repair"] = s["explanation"]
+    record["rendered_repair"] = session.view(s)["explanation"]
     record["witness"] = s["witness"]
 finally:
     record["operations"] = s["llm"]
-    Path("docs/evidence/v0.2/live-smoke.json").write_text(
+    Path(".local/live-smoke.json").write_text(
         json.dumps(record, indent=2) + "\n"
     )
     print(json.dumps(s["llm"], indent=2))

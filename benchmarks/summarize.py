@@ -71,7 +71,8 @@ def summarize():
             svg.append(f'<text x="{60 + noise * 1500}" y="271">{noise:.0%}</text>')
         svg.append('<text x="240" y="304">Forced wrong-answer probability</text>')
         for i, (policy, color) in enumerate(
-            (("adaptive", "#13725c"), ("random", "#b2531f"), ("fixed", "#355394"))
+            (("adaptive", "#13725c"), ("random", "#b2531f"), ("fixed", "#355394"),
+             ("elimination", "#773f88"))
         ):
             points = []
             for noise in (0, 0.05, 0.1, 0.2, 0.3):

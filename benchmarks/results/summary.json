@@ -50,14 +50,14 @@
     },
     "elimination": {
       "n": 5000,
-      "decided": 1639,
-      "correct": 1505,
-      "wrong": 134,
-      "accuracy": 0.301,
-      "coverage": 0.3278,
-      "conditional": 0.9182428309945089,
-      "mean_questions": 1.3582,
-      "median_questions": 1.0,
+      "decided": 4016,
+      "correct": 3821,
+      "wrong": 195,
+      "accuracy": 0.7642,
+      "coverage": 0.8032,
+      "conditional": 0.9514442231075697,
+      "mean_questions": 1.9642,
+      "median_questions": 2.0,
       "entropy_drop": 2.2397350929212996
     }
   },
@@ -75,7 +75,7 @@
       "CONFIRMED": 100
     },
     "elimination/MIXED": {
-      "INSUFFICIENT_EVIDENCE": 100
+      "CONFIRMED": 100
     },
     "adaptive/UNKNOWN": {
       "UNKNOWN": 100
@@ -128,9 +128,8 @@
       "CONFIRMED": 73
     },
     "elimination/GUESS": {
-      "UNKNOWN": 21,
-      "INSUFFICIENT_EVIDENCE": 66,
-      "CONFIRMED": 11,
+      "UNKNOWN": 66,
+      "CONFIRMED": 32,
       "CORRECT": 2
     },
     "adaptive/SKIP": {

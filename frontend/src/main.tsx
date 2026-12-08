@@ -8,6 +8,17 @@ const liveOrigin = import.meta.env.VITE_PUBLIC_LIVE_ORIGIN as
   | string
   | undefined;
 
+function configuredOrigin() {
+  const fallback = "https://minddebugger-live.onrender.com";
+  try {
+    const url = new URL(liveOrigin || fallback);
+    return url.protocol === "https:" && !url.username && !url.password ? url.origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
+const liveEntry = configuredOrigin();
+
 class ServiceError extends Error {
   constructor(
     message: string,
@@ -71,6 +82,7 @@ type Workspace = {
   rule?: string;
   patch?: string;
   explanation?: string;
+  restatement?: string;
   verification?: string;
   candidate_count: number;
 };
@@ -195,40 +207,40 @@ function App() {
     [step, stepTo] = useState(0),
     [rule, write] = useState(""),
     [playing, play] = useState(false);
-  const [liveEntry, setLiveEntry] = useState("");
+  const [discovery, setDiscovery] = useState("Live service status unchecked.");
+  const [probe, checkAgain] = useState(0);
   const publicHost = React.useRef(
     !publicDemo && location.hostname.endsWith(".onrender.com"),
   );
   React.useEffect(() => {
     if (publicDemo) {
-      if (!liveOrigin || new URLSearchParams(location.search).has("offline"))
-        return;
-      let origin: URL;
-      try {
-        origin = new URL(liveOrigin);
-      } catch {
-        return;
+      if (probe === 0 && new URLSearchParams(location.search).has("offline")) return;
+      let active = true;
+      let controller: AbortController;
+      let retry: number;
+      async function check(index: number) {
+        const current = new AbortController();
+        controller = current;
+        setDiscovery("Checking the live service. A sleeping server may take a minute to wake.");
+        const timer = window.setTimeout(() => current.abort(), [4000, 15000, 45000][index]);
+        try {
+          const response = await fetch(liveEntry + "/api/health", {
+            signal: current.signal, credentials: "omit", referrerPolicy: "no-referrer",
+          });
+          if (!response.ok) throw Error();
+          const health = await response.json();
+          if (!health.ready || !health.public_live) throw Error();
+          if (active) setDiscovery(health.live_configured ? "Live AI is ready." : "Live AI quota or provider is unavailable.");
+        } catch {
+          if (!active) return;
+          if (index < 2) retry = window.setTimeout(() => check(index + 1), 1500);
+          else setDiscovery("The service has not responded. Open it directly or try again.");
+        } finally {
+          window.clearTimeout(timer);
+        }
       }
-      if (origin.protocol !== "https:" || origin.username || origin.password)
-        return;
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 4000);
-      fetch(origin.origin + "/api/health", {
-        signal: controller.signal,
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((h) => {
-          if (h?.ready && h.public_live && h.live_configured)
-            setLiveEntry(origin.origin);
-        })
-        .catch(() => {})
-        .finally(() => window.clearTimeout(timer));
-      return () => {
-        window.clearTimeout(timer);
-        controller.abort();
-      };
+      void check(0);
+      return () => { active = false; controller?.abort(); window.clearTimeout(retry); };
     }
     request("health", "GET")
       .then((h) => {
@@ -239,9 +251,9 @@ function App() {
         }
       })
       .catch(() => {
-        if (publicHost.current) location.replace(offlineEntry);
+        if (publicHost.current && !sessionStorage.getItem("session")) location.replace(offlineEntry);
       });
-  }, []);
+  }, [probe]);
   React.useEffect(() => {
     if (!playing) return;
     const end = (s?.witness?.actual.trace.length ?? 0) - 1;
@@ -259,13 +271,16 @@ function App() {
         .catch((e) => {
           if (
             publicHost.current &&
-            (e instanceof TypeError || e.status === 404 || e.status >= 500)
+            e.status === 404
           ) {
             sessionStorage.removeItem("session");
             location.replace(offlineEntry);
           } else error(e.message);
         });
   }, []);
+  React.useEffect(() => {
+    if (s?.phase === "REPAIRING") write(s.restatement || "");
+  }, [s?.id, s?.phase, s?.restatement]);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     loading(true);
@@ -273,13 +288,14 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      if (
-        publicHost.current &&
-        (e instanceof TypeError ||
-          (e as Error).name === "TimeoutError" ||
-          (e instanceof ServiceError &&
-            (e.status === 429 || e.status >= 500 || e.status === 404)))
-      ) {
+      if (e instanceof ServiceError && e.status === 429) {
+        error(e.message + " Please wait before retrying.");
+        return;
+      }
+      if (publicHost.current &&
+          ((e instanceof ServiceError && e.status === 404) ||
+          (!sessionStorage.getItem("session") && (e instanceof TypeError ||
+            (e as Error).name === "TimeoutError" || (e instanceof ServiceError && e.status >= 500))))) {
         sessionStorage.removeItem("session");
         location.replace(offlineEntry);
         return;
@@ -342,10 +358,8 @@ function App() {
         </div>
         <span className="sep">/</span> <span>Python workspace</span>
         <i>
-          {(s?.mode ?? mode) !== "free" ||
-          s?.provider.includes("curated repair")
-            ? "Offline Demo Mode"
-            : "Live AI Mode"}
+          {publicDemo ? "Offline Demo Mode" : (s?.mode ?? mode) === "free"
+            ? "Live AI Mode" : (s?.mode ?? mode) === "guided" ? "Native Guided" : "Native Demo"}
         </i>
       </header>
       <nav aria-label="Session progress">
@@ -374,7 +388,7 @@ function App() {
             Dismiss & refresh
           </button>
           {!publicDemo && (
-            <a href="https://xiao-wwww.github.io/minddebugger/">
+            <a href={offlineEntry}>
               Open Offline Demo Mode ↗
             </a>
           )}
@@ -435,11 +449,13 @@ function App() {
                 reasons. Predict a few Python outputs; MindDebugger picks the
                 next experiment to tell those rules apart.
               </p>
-              {liveEntry && (
+              {publicDemo && (
                 <p>
                   <a className="live-entry" href={liveEntry} rel="noreferrer">
                     Enter Live AI Mode →
-                  </a>
+                  </a>{" "}
+                  <span role="status">{discovery}</span>{" "}
+                  <button onClick={() => checkAgain(probe + 1)}>Check live status</button>
                 </p>
               )}
               <div className="sheet">
@@ -477,7 +493,9 @@ function App() {
                   <p>
                     {mode === "demo"
                       ? "Answer yourself or use the labeled simulated learner during diagnosis. Transfer tests always use your own predictions."
-                      : "Explore assignment and aliasing in a single Python frame. Choose the complete output of each program."}
+                      : scope === "list_mutation"
+                        ? "Explore append and list addition. Choose the complete output of each program."
+                        : "Explore assignment and aliasing in a single Python frame. Choose the complete output of each program."}
                   </p>
                 )}
                 {mode === "guided" && (
@@ -687,7 +705,7 @@ function App() {
                     s.verification !== "Verified in Session" && (
                       <button
                         disabled={busy}
-                        onClick={() => act("repair", rule)}
+                        onClick={() => act("retry")}
                       >
                         Retry transfer tests
                       </button>

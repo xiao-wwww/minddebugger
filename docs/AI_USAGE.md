@@ -2,7 +2,7 @@
 
 The entrant supplied the product direction and approved architecture. Codex assisted with implementation, tests, repository setup and documentation during the event. The project uses pre-existing open-source tools and the OpenAI API. The synthetic learner and the benchmark have no human participant data.
 
-The service uses the official OpenAI Python SDK and Responses API. The authorized model is `gpt-6.2-sol`. Prompt version 1 supports three operations. Understand maps English input to the registered scope or requests clarification. Generate selects and fills constrained template slots. Explain selects an evidence focus, verified repair fact and restatement prompt. The backend renders those selections beside actual interpreter evidence. All three operations require structured output.
+The service uses the official OpenAI Python SDK and Responses API. The authorized model is `gpt-6.2-sol`. In v0.2.1 a free-input session requests structured interpretation and composed experiments. The repair uses the diagnosed model's registered Python rule, verified witness output and a model-specific restatement question. The v0.2.0 recordings include a third provider operation for repair.
 
 [Actual synthetic interaction, model identifiers, latency and token counts](evidence/live.json). The inspected output neutrally restated linked-name rebinding. Three proposals passed validation. The resulting witness used the generated rebind instance. The selected correction matched the observed rule and the actual trace. This single interaction is an example, not a population estimate.
 

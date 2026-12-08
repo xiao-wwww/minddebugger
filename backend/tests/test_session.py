@@ -35,6 +35,16 @@ class Sessions(unittest.TestCase):
         self.assertEqual(prior, s["prior"])
         session.stop(s)
         self.assertEqual(s["result"], "INSUFFICIENT_EVIDENCE")
+        with self.assertRaises(ValueError):
+            session.answer(s, "expired", SKIP)
+        with self.assertRaises(ValueError):
+            session.retry(s)
+        session.restart(s)
+        with self.assertRaises(ValueError):
+            session.repair(s, "out of phase")
+        session.stop(s)
+        with self.assertRaises(ValueError):
+            session.restart(s)
 
     def test_failed_transfer_preserved(self):
         s = session.create("demo")
@@ -44,6 +54,8 @@ class Sessions(unittest.TestCase):
         for _ in range(3):
             session.answer(s, session.view(s)["question"]["id"], SKIP)
         self.assertEqual(session.view(s)["verification"], "Transfer needs practice")
+        session.retry(s)
+        self.assertEqual(s["restatement"], "One name changes.")
         session.repair(s, "Try again.")
         self.assertEqual(len(s["tests"]), 3)
         self.assertEqual(s["attempts"], 2)

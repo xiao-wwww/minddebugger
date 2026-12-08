@@ -17,6 +17,10 @@ OUTPUT_MAX = 850
 MAX_PUBLIC_CENTS = 300
 
 
+class RateLimited(ValueError):
+    """A visitor, shared network or request window reached its limit."""
+
+
 def path():
     return Path(os.environ["PUBLIC_AI_LEDGER"]).resolve()
 
@@ -117,7 +121,7 @@ def audit():
     }
 
 
-def reserve(session_id, input_bytes):
+def reserve(session_id, input_bytes, *, audience=None):
     # The request is ASCII-serialized including the entire output schema.
     # Charge an upper bound of one input token per byte plus framing overhead.
     if not session_id or not 0 < input_bytes <= 16000:
@@ -125,6 +129,9 @@ def reserve(session_id, input_bytes):
     input_max = input_bytes + 2048
     tokens = input_max + OUTPUT_MAX
     money = input_max * INPUT_RATE + OUTPUT_MAX * OUTPUT_RATE
+    if audience:
+        network, visitor = audience
+        session_id = f"{network}.{visitor}.{session_id}"
     with transaction(write=True) as execute:
         lock = " FOR UPDATE" if os.getenv("PUBLIC_LEDGER_DATABASE_URL") else ""
         balance = execute(
@@ -149,7 +156,20 @@ def reserve(session_id, input_bytes):
         if calls >= min(
             3, int(os.getenv("SESSION_REQUEST_LIMIT", "3"))
         ) or recent >= int(os.getenv("LIVE_CALLS_PER_MINUTE", "10")):
-            raise ValueError("Live request limit reached.")
+            raise RateLimited("Live request limit reached.")
+        if audience:
+            # Prefixes are server-created hex digests. Historical session IDs
+            # still count towards all global checks and are never rewritten.
+            for prefix, max_calls, max_money, max_tokens in (
+                (f"%.{visitor}.", 4, 600_000, 40_000),
+                (f"{network}.", 12, 1_500_000, 100_000),
+            ):
+                total, cost, volume = execute(
+                    "SELECT count(*),coalesce(sum(microdollars),0),coalesce(sum(tokens),0) "
+                    "FROM reservations WHERE session LIKE ?", (prefix + "%",)
+                ).fetchone()
+                if total >= max_calls or cost + money > max_money or volume + tokens > max_tokens:
+                    raise RateLimited("Visitor allocation reached. Guided diagnosis is available.")
         execute(
             "INSERT INTO reservations VALUES(?,?,?,?)",
             (session_id, at, tokens, money),

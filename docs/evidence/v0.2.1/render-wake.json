@@ -1,0 +1,9 @@
+{
+  "source": "Maintainer-run tests/render_wake.py using the local candidate Pages build and the existing public Render service",
+  "utc": "2026-12-08T05:14:15.094298+00:00",
+  "health_gets": [1.99, 7.5],
+  "responses": [{"seconds": 15.84, "status": 200}],
+  "ready_seconds": 15.93,
+  "openai_calls": 0,
+  "pre_probe_sleep_state": "unverified"
+}

@@ -70,6 +70,20 @@ class PublicBudget(unittest.TestCase):
         with self.assertRaises(ValueError):
             budget.initialize(301, 200000, 30)
 
+    def test_visitors_on_shared_network_and_legacy_reservation(self):
+        budget.initialize(300, 200000, 30)
+        budget.reserve("legacy",100)
+        with patch.dict(os.environ, {"LIVE_CALLS_PER_MINUTE":"30"}):
+            for visitor in ("aa", "bb", "cc"):
+                for i in range(4):
+                    budget.reserve(str(i),100,audience=("11",visitor))
+                with self.assertRaises(budget.RateLimited):
+                    budget.reserve("another",100,audience=("11",visitor))
+            with self.assertRaises(budget.RateLimited):
+                budget.reserve("fresh",100,audience=("11","dd"))
+            budget.reserve("fresh",100,audience=("22","dd"))
+        self.assertEqual(budget.audit()["reservations"],14)
+
     def test_read_only_audit_commits_to_complete_history(self):
         budget.initialize(300, 200000, 30)
         empty = budget.audit()
@@ -130,6 +144,17 @@ class PostgresBudget(unittest.TestCase):
                     "SELECT sum(microdollars) FROM reservations"
                 ).fetchone()[0]
                 self.assertEqual(balance + charged, 3_000_000)
+            def visitor_attempt(i):
+                try:
+                    budget.reserve(str(i),100,audience=("11","aa"))
+                    return True
+                except budget.RateLimited:
+                    return False
+            with (patch.dict(os.environ, {"LIVE_CALLS_PER_MINUTE":"30"}),
+                  concurrent.futures.ThreadPoolExecutor(6) as pool):
+                self.assertEqual(sum(pool.map(visitor_attempt, range(8))), 4)
+                budget.reserve("fresh",100,audience=("11","bb"))
+            snapshot = budget.audit()
             budget.stop()
             prepare()
             self.assertEqual(

@@ -198,9 +198,17 @@ def transfer(s, level):
     s["current"] = admit(family, seed)["spec"]
 
 
+def retry(s):
+    finals = [t["passed"] for t in s["tests"] if t["attempt"] == s["attempts"]]
+    if (s["phase"] != "COMPLETED" or s["result"] != "CONFIRMED"
+            or s["attempts"] >= 2 or finals == [True] * 3):
+        raise ValueError("There is no transfer attempt to retry.")
+    s.update(phase="REPAIRING", current=None)
+
+
 def repair(s, text):
     if (
-        s["phase"] not in ("REPAIRING", "COMPLETED")
+        s["phase"] != "REPAIRING"
         or s["result"] != "CONFIRMED"
         or s["attempts"] >= 2
     ):
@@ -311,6 +319,15 @@ def view(s):
                 observed=observed,
             )
             out["rule"], out["patch"] = RULES[s["model"]]
-            if s.get("explanation"):
-                out["explanation"] = s["explanation"]
+            prompt = {
+                "AS01": "Does name-to-name assignment duplicate any list in this program?",
+                "AS02": "Why is an outer-list change visible through the other name?",
+                "AL01": "Which name keeps its previous binding after reassignment?",
+                "AL02": "Which outer list changes after the full slice?",
+                "AL03": "Through which outer lists can you see the nested mutation?",
+                "MU01": "What value does the append call return?",
+                "MU02": "What happens to the receiver, and what does append return?",
+                "MU03": "Which list holds the result of addition, and what happens to the left operand?",
+            }[s["model"]]
+            out["explanation"] = f"CPython printed {w['actual']['stdout']}. {prompt}"
     return out

@@ -6,7 +6,7 @@
 
 ![Repair workspace showing the linked-name prediction, actual Python output, posterior and object trace](docs/evidence/v0.2/repair-1440.png)
 
-On the Pages entry, choose **Enter Live AI Mode** to describe your rule in English. The hosted debugger proposes experiments, shows what changed in Python’s object graph, and checks your correction on three fresh programs. **Start session** runs the browser-local demo, including while the live service is waking or its budget is exhausted. [Version comparison](docs/V0.1-V0.2.md) · [Public acceptance evidence](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
+On the Pages entry, choose **Enter Live AI Mode** to describe your rule in English. The hosted debugger proposes experiments, shows what changed in Python’s object graph, and checks your correction on three fresh programs. **Start session** runs the browser-local demo, including while the live service is waking or its budget is exhausted. [v0.2.1 candidate comparison](docs/V0.2.0-V0.2.1.md) · [Public acceptance evidence](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
 
 ## Try a session
 
@@ -22,7 +22,7 @@ From a clean checkout with Docker and Docker Compose, run:
 docker compose up --build
 ```
 
-Open http://localhost:8000. Guided diagnosis and the demo work with no API key. The service binds to loopback. Its health check is available at /api/health. To enable live AI, copy .env.example to .env and configure an authorized server-side OpenAI key, model gpt-6.2-sol and a positive GLOBAL_REQUEST_LIMIT. The sample defaults to zero live requests. Each free-input session can use up to three calls. Keep the data volume across restarts to retain the deployment-wide usage ledger.
+Open http://localhost:8000. Guided diagnosis and the demo work with no API key. The service binds to loopback. Its health check is available at /api/health. To enable live AI, copy .env.example to .env and configure an authorized server-side OpenAI key, model gpt-6.2-sol and a positive GLOBAL_REQUEST_LIMIT. The sample defaults to zero live requests. The v0.2.1 free-input path uses up to two calls for interpretation and composition. Keep the data volume across restarts to retain the deployment-wide usage ledger.
 
 For local development, use non-root Linux with libseccomp2, Python 3.10 and Node 22. Install the locked dependencies and run:
 
