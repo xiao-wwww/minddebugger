@@ -5,7 +5,7 @@ import secrets
 import sqlite3
 import time
 from collections import deque
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -17,7 +17,30 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import provider, public_budget, session
 
-app = FastAPI(title="MindDebugger", docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def lifespan(_app):
+    if os.getenv("PUBLIC_LIVE_MODE") == "1":
+        try:
+            summary = public_budget.audit()
+        except ValueError:
+            summary = {"status": "unavailable"}
+        print(
+            "PUBLIC_LEDGER_AUDIT "
+            + json.dumps(
+                {
+                    "boot": secrets.token_hex(8),
+                    "commit": os.getenv("RENDER_GIT_COMMIT"),
+                    **summary,
+                },
+                sort_keys=True,
+            ),
+            flush=True,
+        )
+    yield
+
+
+app = FastAPI(title="MindDebugger", version="0.2.0", docs_url=None, redoc_url=None, lifespan=lifespan)
 ROOT = Path(__file__).resolve().parents[1]
 STARTS = deque()
 if os.getenv("ALLOWED_ORIGINS"):
@@ -100,9 +123,8 @@ def health():
         admit("outer")
     return {
         "ready": True,
-        "live_configured": provider.enabled() and (
-            os.getenv("PUBLIC_LIVE_MODE") != "1" or public_budget.available()
-        ),
+        "live_configured": provider.enabled()
+        and (os.getenv("PUBLIC_LIVE_MODE") != "1" or public_budget.available()),
         "public_live": os.getenv("PUBLIC_LIVE_MODE") == "1",
     }
 

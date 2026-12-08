@@ -1,6 +1,8 @@
 """Durable admission control for anonymous live calls. CLI is operator-only."""
 
 import argparse
+import hashlib
+import json
 import os
 import sqlite3
 import time
@@ -85,6 +87,36 @@ def available():
         return False
 
 
+def audit():
+    """Read a consistent snapshot, including empty ledgers, without taking reservations."""
+    with transaction() as execute:
+        rows = execute(
+            "SELECT b.money,b.tokens,b.requests,b.enabled,r.session,r.at,r.tokens,r.microdollars "
+            "FROM budget AS b LEFT JOIN reservations AS r ON 1=1 "
+            "ORDER BY r.at,r.session,r.tokens,r.microdollars"
+        ).fetchall()
+    if not rows:
+        raise ValueError("Missing budget allocation.")
+    money, tokens, requests, enabled = rows[0][:4]
+    entries = [row[4:] for row in rows if row[4] is not None]
+    digest = hashlib.sha256(
+        json.dumps(entries, separators=(",", ":")).encode()
+    ).hexdigest()
+    return {
+        "storage": "postgresql"
+        if os.getenv("PUBLIC_LEDGER_DATABASE_URL")
+        else "sqlite",
+        "remaining_microdollars": money,
+        "remaining_tokens": tokens,
+        "remaining_calls": requests,
+        "reserved_microdollars": sum(e[3] for e in entries),
+        "reserved_tokens": sum(e[2] for e in entries),
+        "reservations": len(entries),
+        "enabled": bool(enabled),
+        "history_sha256": digest,
+    }
+
+
 def reserve(session_id, input_bytes):
     # The request is ASCII-serialized including the entire output schema.
     # Charge an upper bound of one input token per byte plus framing overhead.
@@ -135,8 +167,11 @@ if __name__ == "__main__":
     for name in ("cents", "tokens", "requests"):
         arm.add_argument("--" + name, type=int, required=True)
     commands.add_parser("stop")
+    commands.add_parser("audit")
     args = parser.parse_args()
-    if args.command == "stop":
+    if args.command == "audit":
+        print(json.dumps(audit(), sort_keys=True))
+    elif args.command == "stop":
         stop()
     else:
         initialize(args.cents, args.tokens, args.requests)

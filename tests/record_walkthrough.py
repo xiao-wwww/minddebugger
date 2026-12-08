@@ -3,6 +3,7 @@
 import os
 import json
 from pathlib import Path
+from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright, expect
 from backend.engine import admit
 from scripted_learner import linked_name_answer
@@ -25,6 +26,7 @@ def caption(page, text, ms):
 
 def main():
     live = os.getenv("RECORD_LIVE") == "1"
+    started_at = datetime.now(timezone.utc).isoformat()
     dest = Path("docs/evidence/v0.2")
     dest.mkdir(exist_ok=True)
     mode = "live" if live else "offline"
@@ -159,6 +161,8 @@ def main():
         video.save_as(str(dest / f"{mode}-walkthrough.webm"))
         receipt = {
             "url": os.environ["DEMO_URL"],
+            "started_at": started_at,
+            "completed_at": datetime.now(timezone.utc).isoformat(),
             "mode": mode,
             "learner": "scripted AL01",
             "questions": visited,
@@ -167,6 +171,9 @@ def main():
             "tests": last["tests"],
             "operations": last["ai"],
             "verification": last["verification"],
+            "interpretation": last.get("interpretation"),
+            "explanation": last.get("explanation"),
+            "provider": last["provider"],
         }
         (dest / f"{mode}-browser.json").write_text(json.dumps(receipt, indent=2) + "\n")
         b.close()

@@ -27,5 +27,5 @@ for f in TRANSFER:
 shutil.copy("deploy/demo.py", runtime / "demo.py")
 shutil.copy("deploy/demo-worker.js", root / "demo-worker.js")
 shutil.copytree("docs/third-party", root / "licenses", dirs_exist_ok=True)
-shutil.copy("docs/evidence/walkthrough.webm", root / "walkthrough.webm")
+shutil.copy("docs/evidence/v0.2/live-walkthrough.webm", root / "walkthrough.webm")
 (root / ".nojekyll").touch()

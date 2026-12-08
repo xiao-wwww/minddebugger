@@ -1,0 +1,98 @@
+{
+  "url": "https://minddebugger-live.onrender.com",
+  "started_at": "2026-12-08T03:12:13.738561+00:00",
+  "completed_at": "2026-12-08T03:13:22.186663+00:00",
+  "mode": "live",
+  "learner": "scripted AL01",
+  "questions": [
+    {
+      "source": "a = [[1]]\nb = a[:]\nc = b\nc[0].append(2)\nc.append(2)\nprint(a)\nprint(b)",
+      "origin": "Curated library",
+      "gain": 1.6595890706946306
+    },
+    {
+      "source": "a = [1]\nb = a\nb.append(2)\nb = [3]\nprint(a)\nprint(b)",
+      "origin": "OpenAI composed experiment",
+      "gain": 0.7892561817858885
+    }
+  ],
+  "result": "CONFIRMED",
+  "model": "AL01",
+  "tests": [
+    {
+      "level": 1,
+      "attempt": 1,
+      "spec": {
+        "version": 1,
+        "family": "transfer_basic",
+        "seed": 15
+      },
+      "id": "507dccd7c77d2f113a5b",
+      "answer": "[17]\n[15]",
+      "expected": "[17]\n[15]",
+      "passed": true
+    },
+    {
+      "level": 2,
+      "attempt": 1,
+      "spec": {
+        "version": 1,
+        "family": "transfer_order",
+        "seed": 16
+      },
+      "id": "12063b50682b4b7beca8",
+      "answer": "[[16, 17]]\n[18]",
+      "expected": "[[16, 17]]\n[18]",
+      "passed": true
+    },
+    {
+      "level": 3,
+      "attempt": 1,
+      "spec": {
+        "version": 1,
+        "family": "transfer_mixed",
+        "seed": 17
+      },
+      "id": "c28abedfe3c12d25c5f3",
+      "answer": "[[17, 18], 18]\n[19]\n[[17, 18]]",
+      "expected": "[[17, 18], 18]\n[19]\n[[17, 18]]",
+      "passed": true
+    }
+  ],
+  "operations": [
+    {
+      "operation": "understand",
+      "model": "gpt-6.2-sol",
+      "prompt_version": "1",
+      "status": "ok",
+      "input_tokens": 170,
+      "output_tokens": 36,
+      "latency_ms": 7666
+    },
+    {
+      "operation": "compose_v2",
+      "model": "gpt-6.2-sol",
+      "prompt_version": "1",
+      "status": "ok",
+      "input_tokens": 756,
+      "output_tokens": 131,
+      "latency_ms": 3687,
+      "raw": 3,
+      "valid": 3,
+      "useful": 2
+    },
+    {
+      "operation": "explain",
+      "model": "gpt-6.2-sol",
+      "prompt_version": "1",
+      "status": "ok",
+      "input_tokens": 611,
+      "output_tokens": 35,
+      "latency_ms": 2436
+    }
+  ],
+  "verification": "Verified in Session",
+  "interpretation": "You want to know whether reassigning b after b = a also changes a.",
+  "explanation": "Compare your prediction with the trace. A new assignment changes the name on the left. What changes when a name is rebound?",
+  "provider": "OpenAI + validated library"
+}

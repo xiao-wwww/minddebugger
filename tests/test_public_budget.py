@@ -70,6 +70,21 @@ class PublicBudget(unittest.TestCase):
         with self.assertRaises(ValueError):
             budget.initialize(301, 200000, 30)
 
+    def test_read_only_audit_commits_to_complete_history(self):
+        budget.initialize(300, 200000, 30)
+        empty = budget.audit()
+        self.assertEqual(empty["reservations"], 0)
+        budget.reserve("private-session-id", 100)
+        first = budget.audit()
+        self.assertEqual(first, budget.audit())
+        self.assertNotEqual(empty["history_sha256"], first["history_sha256"])
+        self.assertEqual(first["remaining_calls"] + first["reservations"], 30)
+        self.assertEqual(first["remaining_tokens"] + first["reserved_tokens"], 200000)
+        self.assertEqual(
+            first["remaining_microdollars"] + first["reserved_microdollars"], 3000000
+        )
+        self.assertNotIn("private-session-id", str(first))
+
 
 @unittest.skipUnless(
     os.getenv("TEST_PUBLIC_LEDGER_URL"), "Requires disposable Postgres"
@@ -106,6 +121,9 @@ class PostgresBudget(unittest.TestCase):
                 self.assertEqual(sum(pool.map(attempt, range(8))), 3)
             prepare()
             self.assertFalse(attempt(None))
+            snapshot = budget.audit()
+            self.assertEqual(snapshot["storage"], "postgresql")
+            self.assertEqual(snapshot["reservations"], 3)
             with psycopg.connect(url) as db:
                 balance = db.execute("SELECT money FROM budget").fetchone()[0]
                 charged = db.execute(
@@ -114,6 +132,9 @@ class PostgresBudget(unittest.TestCase):
                 self.assertEqual(balance + charged, 3_000_000)
             budget.stop()
             prepare()
+            self.assertEqual(
+                snapshot["history_sha256"], budget.audit()["history_sha256"]
+            )
             self.assertFalse(budget.available())
             with (
                 patch.dict(os.environ, {"GLOBAL_REQUEST_LIMIT": "30"}),
