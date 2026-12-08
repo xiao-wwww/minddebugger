@@ -65,7 +65,7 @@ def check_pages(browser, url):
                     json={
                         "ready": True,
                         "public_live": True,
-                        "live_configured": state == "ready",
+                        "live_configured": state in ("ready", "sleeping"),
                     }
                 )
 
@@ -76,6 +76,10 @@ def check_pages(browser, url):
         expect(link).to_have_attribute("href", origin)
         expect(page.get_by_role("button", name="Start session")).to_be_enabled()
         expect(page.get_by_text("Offline Demo Mode", exact=True)).to_be_visible()
+        if state == "ready":
+            expect(page.get_by_role("status")).to_contain_text("ready")
+        elif state == "disabled":
+            expect(page.get_by_role("status")).to_contain_text("unavailable")
         if state == "sleeping":
             page.clock.run_for(4100)
             with page.expect_request(origin + "/api/health"):

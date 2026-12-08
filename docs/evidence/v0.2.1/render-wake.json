@@ -5,5 +5,11 @@
   "responses": [{"seconds": 15.84, "status": 200}],
   "ready_seconds": 15.93,
   "openai_calls": 0,
-  "pre_probe_sleep_state": "unverified"
+  "pre_probe_sleep_state": "unverified",
+  "operator_log_check": {
+    "observed": "Uvicorn startup and PUBLIC_LEDGER_AUDIT. No timestamped natural spin-down or wake event found.",
+    "reservations": 3,
+    "remaining_calls": 27,
+    "remaining_microdollars": 2702712
+  }
 }
