@@ -2,11 +2,11 @@
 
 **An AI-powered human mental model debugger for Python.** Predict a program’s output, inspect the rule that best fits your answers, and test a targeted correction on fresh programs.
 
-[Try the public offline demo](https://xiao-wwww.github.io/minddebugger/) · [Watch the competition build](docs/evidence/v0.2/offline-walkthrough.webm) · [Inspect real OpenAI experiments](benchmarks/results/v0.2/composition-live.json)
+[Open MindDebugger](https://xiao-wwww.github.io/minddebugger/) · [Live AI Mode](https://minddebugger-live.onrender.com) · [Watch the public live session](docs/evidence/v0.2/live-walkthrough.webm)
 
 ![Repair workspace showing the linked-name prediction, actual Python output, posterior and object trace](docs/evidence/v0.2/repair-1440.png)
 
-The competition branch keeps the v0.1.0 release available. Its native Live AI Mode uses English input, composed experiments and trace-grounded repair. The anonymous Render deployment is pending owner setup and public acceptance. GitHub Pages currently serves the stable Offline Demo Mode. [Version comparison](docs/V0.1-V0.2.md) · [Free deployment and budget controls](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
+On the Pages entry, choose **Enter Live AI Mode** to describe your rule in English. The hosted debugger proposes experiments, shows what changed in Python’s object graph, and checks your correction on three fresh programs. **Start session** runs the browser-local demo, including while the live service is waking or its budget is exhausted. [Version comparison](docs/V0.1-V0.2.md) · [Public acceptance evidence](docs/PUBLIC-LIVE.md) · [English learner study kit](docs/USER-STUDY.md)
 
 ## Try a session
 

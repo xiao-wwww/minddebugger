@@ -1,0 +1,34 @@
+{
+  "origin": "https://minddebugger-live.onrender.com",
+  "source": "Render service logs, PUBLIC_LEDGER_AUDIT lines, observed in the authenticated dashboard",
+  "action": "Manual Deploy > Restart service",
+  "currency_unit": "USD microdollars reserved before dispatch",
+  "before": {
+    "timestamp_utc": "2026-12-08T03:17:00Z",
+    "boot": "8cc2028874c19753",
+    "commit": "ce074eeb1752b78dfcfc2eff995913977ae10642",
+    "enabled": true,
+    "history_sha256": "c37e2f34ac37a13f182ee33cb462025702e2d7bc194865b521c3542bf3a25d1d",
+    "remaining_calls": 27,
+    "remaining_microdollars": 2702712,
+    "remaining_tokens": 185426,
+    "reservations": 3,
+    "reserved_microdollars": 297288,
+    "reserved_tokens": 14574,
+    "storage": "postgresql"
+  },
+  "after": {
+    "timestamp_utc": "2026-12-08T03:17:34Z",
+    "boot": "b8f1193c6388dfe4",
+    "commit": "ce074eeb1752b78dfcfc2eff995913977ae10642",
+    "enabled": true,
+    "history_sha256": "c37e2f34ac37a13f182ee33cb462025702e2d7bc194865b521c3542bf3a25d1d",
+    "remaining_calls": 27,
+    "remaining_microdollars": 2702712,
+    "remaining_tokens": 185426,
+    "reservations": 3,
+    "reserved_microdollars": 297288,
+    "reserved_tokens": 14574,
+    "storage": "postgresql"
+  }
+}

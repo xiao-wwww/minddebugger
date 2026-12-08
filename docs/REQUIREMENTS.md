@@ -10,7 +10,7 @@
 | R06 | Reproducible paired benchmark and live comparison | [5,500 scenarios and limitations](BENCHMARK.md), [raw records](../benchmarks/results/raw.jsonl.gz) |
 | R07 | Docker service and anonymous HTTPS demonstration | [Container and Pages workflow](../.github/workflows/release.yml), [public demo smoke test](../tests/public_demo.py) |
 | R08 | Competition materials, actual screenshots and walkthrough | [Draft for entrant review](DEVPOST.md), [evidence](evidence/) |
-| R09 | Live backend publicly hosted | Open. Pages serves the explicitly labeled curated edition. Full OpenAI deployment needs an authorized server-side host. |
+| R09 | Live backend publicly hosted | Passed anonymous Render Live AI diagnosis, composed generation, repair, transfer, deletion and health on restart. [Browser receipt](evidence/v0.2/live-browser.json) · [PostgreSQL ledger continuity](evidence/v0.2/render-restart.json) |
 | R10 | Final entry and eligibility | Owner review pending. The authenticated Devpost submission fields and receipt are unverified. |
 
 The approved sections and original milestones are in [the specification](MINDDEBUGGER_MASTER_SPEC.md) and [implementation plan](PLAN.md). This release freezes a validated subset to preserve the diagnostic loop and evaluation integrity.

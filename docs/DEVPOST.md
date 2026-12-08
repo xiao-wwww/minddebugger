@@ -10,9 +10,9 @@ A novice can memorize that variables “refer to objects” and still expect two
 
 ## What a visitor can try
 
-In the public simulation, select **Start session** and choose **Use simulated prediction** to follow a learner who treats two names as permanently linked. Inspect how the names point to different lists after a rebind. Restate a corrected rule and answer three new exercises. Visitors can give different predictions or skip and receive a different evidence report. The native edition also accepts an English description and uses live AI.
+Try typing “After b = a, I believe reassigning b changes a too” in Live AI Mode. Predict what each program prints. In our recorded anonymous session, OpenAI proposed three valid experiments. The debugger admitted two, selected one as the second question, identified the linked-name rule, and showed the rebinding trace. The scripted learner then passed three transfer exercises. Offline Demo Mode also lets you explore the debugger using the fixed library.
 
-[Try the public demo](https://xiao-wwww.github.io/minddebugger/) · [Public source](https://github.com/xiao-wwww/minddebugger) · [Actual recorded walkthrough](evidence/walkthrough.webm)
+[Judge entry](https://xiao-wwww.github.io/minddebugger/) · [Live AI](https://minddebugger-live.onrender.com) · [Watch the public walkthrough](https://xiao-wwww.github.io/minddebugger/walkthrough.webm) · [Public source](https://github.com/xiao-wwww/minddebugger)
 
 ## How it works
 
@@ -28,7 +28,7 @@ Across 5,000 in-family synthetic scenarios the adaptive method identified the co
 
 The competition build made 12 real OpenAI requests across three synthetic English scenarios. Nine composed proposals ran successfully; seven structures were distinct, and two new outcome partitions survived admission. On a separate 5,000-case paired cohort, adding those experiments recovered 4,593 rules versus 4,454 with the fixed bank. A counterevidence study also found a trade-off: an extra challenge reduced wrong declarations but pushed too many known learners into abstention. The stable inference rule remains active. Participants in a human study to date: zero. [Live interactions](../benchmarks/results/v0.2/composition-live.json) · [Competition walkthrough, recorded offline](evidence/v0.2/offline-walkthrough.webm) · [Human study protocol](USER-STUDY.md)
 
-Entrant review before submission: verify the anonymous hosted live endpoint and paste its tested URL only after it passes. The current public link is the stable browser-local edition. The competition recording shows the labeled scripted learner on the native offline build.
+Live access is anonymous and budget-limited. The public recording shows an actual OpenAI session with a scripted learner. It includes the evidence behind the diagnosis and the three transfer outcomes. The entrant will review and submit the Devpost form. [Hosted operation receipts](evidence/v0.2/live-browser.json) · [Restart and budget evidence](evidence/v0.2/render-restart.json)
 
 ## Entrant and sources
 
